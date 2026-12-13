@@ -1,8 +1,8 @@
 // Sky Gauntlet: the booth game. One run is three 20-second stages
 // (Peek, Track, Last Hit), then a score screen and a 3-letter tag.
 
-import { W, H, ARENA, STAGES, roundRect } from './stages.js';
-import { STAGE_MS, cleanTag, summarise, clamp } from './score.js';
+import { W, H, ARENA, STAGES, roundRect, drawParts } from './stages.js';
+import { STAGE_MS, cleanTag, summarise, clamp, tierFor } from './score.js';
 import { createStore, channel } from './store.js';
 import { createBot } from './bot.js';
 import { unlockAudio, sfx, setMuted, isMuted } from './audio.js';
@@ -31,6 +31,9 @@ const input = { x: W / 2, y: H / 2 };
 let lastInput = performance.now();
 let buttons = [];
 let state = null;
+let shake = 0;
+let flash = null; // muzzle flash at the last real click
+const DUST = Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random(), s: 0.5 + Math.random() * 1.8, v: 0.004 + Math.random() * 0.012 }));
 let demo = null; // attract-screen bot run
 const soakStats = { rounds: 0, startedAt: Date.now(), frames: 0, fps: 0, fpsAt: performance.now(), worstFrame: 0 };
 const bootAt = performance.now();
@@ -92,6 +95,8 @@ function press(x, y) {
   if (state.name === 'saved' && state.t > 1200) { startRun(); return; }
   if (state.name === 'play') {
     const r = state.stage.click(x, y);
+    flash = { x, y, at: performance.now() };
+    shake = Math.max(shake, { hit: 5, perfect: 7, good: 3, early: 2, miss: 1.5 }[r] || 0);
     const map = { hit: 'hit', miss: 'miss', perfect: 'perfect', good: 'good', early: 'early' };
     if (map[r]) sfx[map[r]]();
   }
@@ -121,6 +126,7 @@ function cycle(i, d) {
 // ---------------- update ----------------
 function update(dt) {
   state.t += dt;
+  shake = Math.max(0, shake - dt * 0.03);
   const idle = performance.now() - lastInput;
   if (state.name === 'attract') {
     const d = demo;
@@ -179,6 +185,19 @@ function arena() {
   roundRect(g, ARENA.x, ARENA.y, ARENA.w, ARENA.h, 18);
   g.fillStyle = '#0e1730'; g.fill();
   g.strokeStyle = C.line; g.lineWidth = 2; g.stroke();
+  const now = performance.now() / 1000;
+  g.fillStyle = '#9fd8ff';
+  for (const d of DUST) {
+    const x = ARENA.x + ((d.x + now * d.v) % 1) * ARENA.w;
+    const y = ARENA.y + ((d.y + Math.sin(now * 0.3 + d.x * 9) * 0.01 + 1) % 1) * ARENA.h;
+    g.globalAlpha = 0.08 + 0.1 * d.s / 2.3; g.fillRect(x, y, d.s, d.s);
+  }
+  g.globalAlpha = 1;
+  g.strokeStyle = C.sky; g.lineWidth = 3;
+  const L = 34, { x: ax, y: ay, w: aw, h: ah } = ARENA;
+  for (const [cx, cy, sx, sy] of [[ax, ay, 1, 1], [ax + aw, ay, -1, 1], [ax, ay + ah, 1, -1], [ax + aw, ay + ah, -1, -1]]) {
+    g.beginPath(); g.moveTo(cx + sx * 8, cy + sy * (8 + L)); g.lineTo(cx + sx * 8, cy + sy * 8); g.lineTo(cx + sx * (8 + L), cy + sy * 8); g.stroke();
+  }
 }
 function fx(list) {
   for (const f of list) {
@@ -228,8 +247,8 @@ function draw() {
 
   if (state.name === 'attract') {
     arena();
-    g.globalAlpha = 0.45; demo.stage.draw(g); fx(demo.stage.fx); crosshair(demo.bot.x, demo.bot.y, C.mint); g.globalAlpha = 1;
-    g.fillStyle = '#0b1222cc'; g.fillRect(0, 0, W, H);
+    demo.stage.draw(g); drawParts(g, demo.stage.parts); fx(demo.stage.fx); crosshair(demo.bot.x, demo.bot.y, C.mint);
+    g.fillStyle = '#0b1222b8'; g.fillRect(0, 0, W, H);
     text('SKY GAUNTLET', W / 2, 250, { size: 110, weight: 900, color: C.text, align: 'center' });
     text('PEEK  ·  TRACK  ·  LAST HIT', W / 2, 315, { size: 34, weight: 700, color: C.sky, align: 'center' });
     text('Three reflex tests. 60 seconds. One score.', W / 2, 368, { size: 26, weight: 500, color: C.dim, align: 'center' });
@@ -245,6 +264,10 @@ function draw() {
     hud(state.index, null, runScore());
     arena();
     const stage = INFO[state.index];
+    if (state.index > 0) {
+      const prev = state.results[state.index - 1];
+      text(`${INFO[state.index - 1].title} CLEAR  +${Math.round(prev.score)}`, W / 2, 230, { size: 34, weight: 800, color: C.mint, align: 'center', font: MONO });
+    }
     text(`STAGE ${state.index + 1} OF 3`, W / 2, 330, { size: 30, weight: 700, color: C.sky, align: 'center' });
     text(stage.title, W / 2, 440, { size: 120, weight: 900, color: C.text, align: 'center' });
     text(stage.hint, W / 2, 510, { size: 30, weight: 500, color: C.dim, align: 'center' });
@@ -252,9 +275,15 @@ function draw() {
     text(n > 3 ? '' : String(Math.max(1, n)), W / 2, 680, { size: 120, weight: 900, color: C.gold, align: 'center', font: MONO });
   } else if (state.name === 'play') {
     hud(state.index, state.stage, runScore());
+    if (shake > 0) g.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
     arena();
     state.stage.draw(g);
+    drawParts(g, state.stage.parts);
     fx(state.stage.fx);
+    if (flash && performance.now() - flash.at < 90) {
+      g.fillStyle = '#ffffff'; g.globalAlpha = 0.5; g.beginPath(); g.arc(flash.x, flash.y, 14, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+    }
+    g.setTransform(scale, 0, 0, scale, 0, 0);
   } else if (state.name === 'results') {
     drawResults();
   } else if (state.name === 'saved') {
@@ -284,7 +313,15 @@ function leaderboardPanel(x, y, w, list, title, highlightId) {
 function drawResults() {
   const { sum, results } = state;
   text('RUN COMPLETE', 120, 130, { size: 34, weight: 800, color: C.sky });
-  text(String(sum.total), 120, 250, { size: 120, weight: 900, color: C.text, font: MONO });
+  const k = clamp(state.t / 1200, 0, 1), ease = 1 - Math.pow(1 - k, 3);
+  text(String(Math.round(sum.total * ease)), 120, 250, { size: 120, weight: 900, color: C.text, font: MONO });
+  if (k >= 1) {
+    const tier = tierFor(sum.total);
+    if (!state.tierShown) { state.tierShown = true; sfx.perfect(); }
+    const tw = 40 + tier.name.length * 26;
+    roundRect(g, 540, 160, tw, 56, 28); g.fillStyle = tier.color; g.fill();
+    text(tier.name, 540 + tw / 2, 189, { size: 30, weight: 900, color: '#061223', align: 'center', base: 'middle' });
+  }
   text(`Today you'd place #${state.rankIfSaved}`, 120, 300, { size: 28, weight: 600, color: C.gold });
   const rows = [
     ['PEEK', results[0].score, results[0].avgReaction ? `avg reaction ${results[0].avgReaction} ms · ${results[0].hits} hits` : 'no hits'],
@@ -297,7 +334,7 @@ function drawResults() {
     text(name, 120, y, { size: 26, weight: 800, color: C.dim });
     text(String(Math.round(score)), 760, y, { size: 30, weight: 800, color: C.text, align: 'right', font: MONO });
     g.fillStyle = C.panel; g.fillRect(120, y + 16, 640, 14);
-    g.fillStyle = C.sky; g.fillRect(120, y + 16, 640 * score / max, 14);
+    g.fillStyle = C.sky; g.fillRect(120, y + 16, 640 * (score / max) * clamp((state.t - 300 * i) / 700, 0, 1), 14);
     text(detail, 120, y + 64, { size: 22, color: C.dim });
   });
 

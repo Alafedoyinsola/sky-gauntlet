@@ -44,6 +44,16 @@ export function cleanTag(raw) {
   return BLOCKED.has(s) ? '???' : s;
 }
 
+// Performance tiers, tuned so a first-time player usually lands in Contender or Pro.
+export const TIERS = [
+  { min: 12500, name: 'LEGEND', color: '#ffd166' },
+  { min: 10500, name: 'ELITE', color: '#c49bff' },
+  { min: 8000, name: 'PRO', color: '#7cf2c4' },
+  { min: 5000, name: 'CONTENDER', color: '#3ab4f2' },
+  { min: 0, name: 'ROOKIE', color: '#8a97b4' },
+];
+export const tierFor = (total) => TIERS.find((t) => total >= t.min);
+
 export function summarise(stages) {
   const [peek, track, last] = stages;
   return {
