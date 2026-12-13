@@ -2,3 +2,10 @@ node_modules/
 *.log
 .env
 .env.*
+
+# WebStorm: share project settings, keep personal ones local
+.idea/workspace.xml
+.idea/shelf/
+.idea/usage.statistics.xml
+.idea/dataSources.local.xml
+.idea/httpRequests/
