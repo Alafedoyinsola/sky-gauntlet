@@ -24,6 +24,8 @@ Mouse only, no tutorial needed: each stage shows a one-line instruction and a 3-
   - idle-reset timers and sound;
   - score export: today's scores or the all-time list as CSV, and a full JSON backup of every board plus the settings that can be restored on another machine. Clearing and restoring need a second click, never a browser pop-up, so the booth can't get stuck behind a dialog.
   The leaderboard window follows these settings live.
+- **Skill profile**: the results screen compares each stage with everyone who played today on that machine ("Better than 82% today" for reaction, tracking and timing), once at least 3 people have played.
+- **Score cards to take home**: after saving, a QR code appears. Players scan it with their phone and get an image card (tag, score, tier, skill profile, event name) to save or share. There's no server: the run is packed into the link's `#fragment`, which phones never send to a web server, and `card.html` on the public site draws the card on the phone. The QR code is made by a small built-in encoder (`js/qr.js`), so this works on an offline booth machine. Operators can turn it off, or point it at their own copy of the site.
 - **Controllers**: plug in an Xbox, PlayStation or other standard USB/Bluetooth pad. Left stick aims, A / Cross or RT / R2 shoots, Start begins a run and saves a tag, the d-pad picks tag letters, B skips. Touchscreens work too (tap to shoot).
 - **Staff control**: `Ctrl+Shift+X` on the leaderboard clears today's board (asks first).
 - **Tags**: 3 characters, set with on-screen arrows, the keyboard or a controller's d-pad, with a small profanity filter.
@@ -60,6 +62,8 @@ Plain HTML, CSS and JavaScript modules with a single `<canvas>`: no engine, no b
 - `js/settings.js`: operator settings, difficulty presets, CSV export and backups
 - `js/operator.js`: the staff settings panel
 - `js/gamepad.js`: controller input
+- `js/card.js`, `js/cardpage.js`, `card.html`: score cards
+- `js/qr.js`: QR code encoder (byte mode, level M, versions 1-10), checked against published reference values in the tests
 - `js/game.js`: the booth flow, screens and input
 - `js/board.js`: the second-screen leaderboard
 

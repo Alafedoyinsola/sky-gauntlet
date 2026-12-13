@@ -2,7 +2,9 @@
 // (Peek, Track, Last Hit), then a score screen and a 3-letter tag.
 
 import { W, H, ARENA, STAGES, roundRect, drawParts } from './stages.js';
-import { STAGE_MS, cleanTag, summarise, clamp, tierFor } from './score.js';
+import { STAGE_MS, cleanTag, summarise, clamp, tierFor, skillProfile } from './score.js';
+import { cardLink, PUBLIC_BASE } from './card.js';
+import { encodeQR, drawQR } from './qr.js';
 import { createStore } from './store.js';
 import { loadSettings, saveSettings, boardKey, tuneFor, DIFFICULTY, BUS } from './settings.js';
 import { createOperatorPanel } from './operator.js';
@@ -15,6 +17,7 @@ const SOAK = params.has('soak');
 const SPEED = SOAK ? clamp(Number(params.get('speed')) || 1, 1, 20) : 1;
 const COUNTDOWN_MS = 2600;
 const SAVED_MS = 7000;
+const SAVED_CARD_MS = 20000; // longer, so there is time to scan the code
 
 let settings = loadSettings(localStorage);
 let store, tune;
@@ -72,7 +75,7 @@ function finishStage() {
     state.index++; state.name = 'countdown'; state.t = 0; state.ticked = 0;
   } else {
     const sum = summarise(state.results);
-    state = { name: 'results', t: 0, results: state.results, sum, tag: ['A', 'A', 'A'], cursor: 0, rankIfSaved: store.wouldRank(sum.total) };
+    state = { name: 'results', t: 0, results: state.results, sum, tag: ['A', 'A', 'A'], cursor: 0, rankIfSaved: store.wouldRank(sum.total), profile: skillProfile(sum.parts, store.today(1000)) };
     sfx.end();
   }
 }
@@ -80,7 +83,12 @@ function saveTag() {
   const name = cleanTag(state.tag.join(''));
   const res = store.add({ name, score: state.sum.total, parts: state.sum.parts });
   bc && bc.postMessage({ type: 'score', key: store.key, id: res.entry.id });
-  state = { name: 'saved', t: 0, res, sum: state.sum, top: store.today(8) };
+  const r = state.results;
+  const card = { tag: name, total: state.sum.total, parts: state.sum.parts, reactionMs: r[0].avgReaction, trackPct: r[1].accuracy, perfect: r[2].perfect, pct: state.profile, difficulty: settings.difficulty, at: Date.now(), eventName: settings.eventName };
+  const link = cardLink(cardBase(), card);
+  let qr = null;
+  if (settings.cardQR && !SOAK) { try { qr = encodeQR(link); } catch { /* too long: show the button only */ } }
+  state = { name: 'saved', t: 0, res, sum: state.sum, top: store.today(8), link, qr };
   sfx.perfect();
 }
 
@@ -128,6 +136,11 @@ addEventListener('keydown', (e) => {
   } else if ((e.key === ' ' || e.key === 'Enter') && (state.name === 'attract' || (state.name === 'saved' && state.t > 1200))) startRun();
 });
 for (const ev of ['contextmenu', 'selectstart', 'dragstart']) addEventListener(ev, (e) => e.preventDefault());
+// Card links point at the operator's chosen site, else this site when it is public, else the public one.
+function cardBase() {
+  if (settings.cardBase) return settings.cardBase;
+  return location.protocol === 'https:' ? location.href.split(/[?#]/)[0] : PUBLIC_BASE;
+}
 function toggleMute() {
   settings = saveSettings(localStorage, { ...settings, sound: !settings.sound });
   setMuted(!settings.sound);
@@ -210,7 +223,7 @@ function update(dt) {
     else if (!SOAK && idle > idleResultsMs()) toAttract();
   } else if (state.name === 'saved') {
     if (SOAK && state.t > 600) { soakStats.rounds++; toAttract(); }
-    else if (state.t > SAVED_MS) toAttract();
+    else if (state.t > (state.qr ? SAVED_CARD_MS : SAVED_MS)) toAttract();
   }
 }
 
@@ -378,6 +391,7 @@ function drawResults() {
     text(tier.name, 540 + tw / 2, 189, { size: 30, weight: 900, color: '#061223', align: 'center', base: 'middle' });
   }
   text(`Today you'd place #${state.rankIfSaved}`, 120, 300, { size: 28, weight: 600, color: C.gold });
+  if (state.profile.every((p) => p == null)) text('Skill comparison starts once 3 people have played today', 120, 336, { size: 20, color: C.dim });
   const rows = [
     ['PEEK', results[0].score, results[0].avgReaction ? `avg reaction ${results[0].avgReaction} ms · ${results[0].hits} hits` : 'no hits'],
     ['TRACK', results[1].score, `on target ${results[1].accuracy}% · best streak ${(results[1].bestStreak / 1000).toFixed(1)} s`],
@@ -391,6 +405,8 @@ function drawResults() {
     g.fillStyle = C.panel; g.fillRect(120, y + 16, 640, 14);
     g.fillStyle = C.sky; g.fillRect(120, y + 16, 640 * (score / max) * clamp((state.t - 300 * i) / 700, 0, 1), 14);
     text(detail, 120, y + 64, { size: 22, color: C.dim });
+    const p = state.profile[i];
+    if (p != null) text(`Better than ${p}% today`, 760, y + 64, { size: 22, weight: 800, color: p >= 75 ? C.gold : p >= 40 ? C.mint : C.dim, align: 'right' });
   });
 
   const px = 920, py = 150, pw = 560;
@@ -411,12 +427,20 @@ function drawResults() {
 
 function drawSaved() {
   const { res, sum } = state;
-  text(`#${res.dailyRank}`, W / 2 - 360, 330, { size: 200, weight: 900, color: C.gold, align: 'center', font: MONO });
-  text('TODAY', W / 2 - 360, 400, { size: 36, weight: 800, color: C.text, align: 'center' });
-  text(`${res.entry.name} · ${sum.total}`, W / 2 - 360, 470, { size: 34, weight: 700, color: C.dim, align: 'center', font: MONO });
-  if (res.allRank && res.allRank <= 10) text(`#${res.allRank} all-time!`, W / 2 - 360, 530, { size: 30, weight: 800, color: C.mint, align: 'center' });
+  const cx = W / 2 - 360, top = state.qr ? -50 : 0;
+  text(`#${res.dailyRank}`, cx, 330 + top, { size: 200, weight: 900, color: C.gold, align: 'center', font: MONO });
+  text('TODAY', cx, 400 + top, { size: 36, weight: 800, color: C.text, align: 'center' });
+  text(`${res.entry.name} · ${sum.total}`, cx, 455 + top, { size: 34, weight: 700, color: C.dim, align: 'center', font: MONO });
+  if (res.allRank && res.allRank <= 10) text(`#${res.allRank} all-time!`, cx, 500 + top, { size: 30, weight: 800, color: C.mint, align: 'center' });
+  if (state.qr) {
+    const s = 250, qx = cx - s / 2, qy = 520;
+    roundRect(g, qx - 10, qy - 10, s + 20, s + 20, 14); g.fillStyle = '#ffffff'; g.fill();
+    drawQR(g, state.qr, qx, qy, s);
+    text('Scan to save your score card', cx, qy + s + 50, { size: 24, weight: 800, color: C.text, align: 'center' });
+  }
   leaderboardPanel(W / 2 + 40, 150, 560, state.top, "TODAY'S LEADERBOARD", res.entry.id);
-  if (state.t > 1200) text('Next player: click to start', W / 2, H - 60, { size: 30, weight: 800, color: C.sky, align: 'center' });
+  button('card', W / 2 + 40, 600, 560, 64, 'Open my score card', () => window.open(state.link, '_blank', 'noopener'), { size: 24 });
+  if (state.t > 1200) text('Next player: click to start', W / 2 + 320, H - 60, { size: 28, weight: 800, color: C.sky, align: 'center' });
 }
 
 function soakOverlay() {

@@ -3,6 +3,7 @@
 // like normal controls. Destructive actions need a second click, never a
 // browser dialog, so the booth can't get stuck behind a modal.
 
+import { PUBLIC_BASE } from './card.js';
 import { DIFFICULTY, cleanSettings, saveSettings, loadSettings, toCSV, makeBackup, readBackup, applyBackup, localStamp } from './settings.js';
 
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
@@ -40,6 +41,8 @@ export function createOperatorPanel({ storage, getSettings, getStore, onApply, o
   const sound = el('input', { type: 'checkbox', id: 'op-sound' });
   const idlePlay = el('input', { type: 'number', min: 5, max: 60, step: 1, id: 'op-idle-play' });
   const idleResults = el('input', { type: 'number', min: 10, max: 120, step: 1, id: 'op-idle-results' });
+  const cardQR = el('input', { type: 'checkbox', id: 'op-card-qr' });
+  const cardBase = el('input', { type: 'url', maxLength: 120, placeholder: PUBLIC_BASE, id: 'op-card-base' });
   const counts = el('p', { className: 'op-counts' });
 
   function fill() {
@@ -47,6 +50,7 @@ export function createOperatorPanel({ storage, getSettings, getStore, onApply, o
     eventName.value = s.eventName;
     for (const r of document.querySelectorAll('input[name=op-diff]')) r.checked = r.value === s.difficulty;
     sound.checked = s.sound; idlePlay.value = s.idlePlaySec; idleResults.value = s.idleResultsSec;
+    cardQR.checked = s.cardQR; cardBase.value = s.cardBase;
     const st = getStore();
     counts.textContent = `${DIFFICULTY[s.difficulty].label} board: ${st.today(1000).length} scores today, ${st.allTime(1000).length} on the all-time list.`;
   }
@@ -55,6 +59,7 @@ export function createOperatorPanel({ storage, getSettings, getStore, onApply, o
       eventName: eventName.value,
       difficulty: document.querySelector('input[name=op-diff]:checked')?.value,
       sound: sound.checked, idlePlaySec: idlePlay.value, idleResultsSec: idleResults.value,
+      cardQR: cardQR.checked, cardBase: cardBase.value,
     });
   }
 
@@ -112,6 +117,9 @@ export function createOperatorPanel({ storage, getSettings, getStore, onApply, o
       el('label', { className: 'op-row', htmlFor: 'op-idle-play' }, el('span', {}, 'Reset if idle during play (s)'), idlePlay),
       el('label', { className: 'op-row', htmlFor: 'op-idle-results' }, el('span', {}, 'Reset if idle on results (s)'), idleResults),
       el('label', { className: 'op-check', htmlFor: 'op-sound' }, sound, el('span', {}, 'Sound on'))),
+    el('h3', {}, 'Score cards'),
+    el('label', { className: 'op-check', htmlFor: 'op-card-qr' }, cardQR, el('span', {}, 'Show a QR code after each run so players can save a score card on their phone')),
+    el('label', { className: 'op-row', htmlFor: 'op-card-base' }, el('span', {}, 'Score card site (leave empty for the public Sky Gauntlet site)'), cardBase),
     el('h3', {}, 'Scores'), counts,
     el('div', { className: 'op-buttons' }, csvToday, csvAll, backup, restoreBtn, clearToday, restoreFile),
     status,

@@ -11,7 +11,7 @@ export const DIFFICULTY = {
   pro: { label: 'Pro', note: 'Shorter peeks, faster drone, faster drain. For a pro-players showcase.', peekWindow: 0.8, trackSpeed: 1.2, drain: 1.2 },
 };
 
-export const DEFAULTS = Object.freeze({ eventName: '', difficulty: 'standard', sound: true, idlePlaySec: 10, idleResultsSec: 25 });
+export const DEFAULTS = Object.freeze({ eventName: '', difficulty: 'standard', sound: true, idlePlaySec: 10, idleResultsSec: 25, cardQR: true, cardBase: '' });
 
 const clampInt = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
 
@@ -22,6 +22,9 @@ export function cleanSettings(raw = {}) {
     sound: raw.sound === undefined ? DEFAULTS.sound : !!raw.sound,
     idlePlaySec: clampInt(raw.idlePlaySec, 5, 60, DEFAULTS.idlePlaySec),
     idleResultsSec: clampInt(raw.idleResultsSec, 10, 120, DEFAULTS.idleResultsSec),
+    cardQR: raw.cardQR === undefined ? DEFAULTS.cardQR : !!raw.cardQR,
+    // Where score-card links point. Empty means the public site. Only plain http(s) addresses are kept.
+    cardBase: /^https?:\/\/[^\s"'<>]+$/i.test(String(raw.cardBase ?? '').trim()) ? String(raw.cardBase).trim().slice(0, 120) : '',
   };
 }
 

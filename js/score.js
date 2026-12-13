@@ -64,3 +64,15 @@ export function summarise(stages) {
     lastHits: `${last.perfect + last.good}/${last.perfect + last.good + last.missed}`,
   };
 }
+
+// Skill profile: the share of today's other players this run beat on one stage.
+// Null until there are enough players for the comparison to mean anything.
+export const MIN_FIELD = 3;
+export function betterThan(value, others) {
+  if (!others || others.length < MIN_FIELD) return null;
+  const below = others.filter((v) => v < value).length;
+  return Math.round((below / others.length) * 100);
+}
+export function skillProfile(parts, todayEntries) {
+  return parts.map((v, i) => betterThan(v, todayEntries.map((e) => e.parts?.[i]).filter(Number.isFinite)));
+}
