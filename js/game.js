@@ -47,6 +47,11 @@ const input = { x: W / 2, y: H / 2 };
 let lastInput = performance.now();
 let buttons = [];
 let state = null;
+// Phones and tablets: touch wording, and a "turn sideways" pause while held upright.
+const coarse = matchMedia('(pointer: coarse)');
+const portraitBlock = matchMedia('(orientation: portrait) and (pointer: coarse)');
+const TAP = () => (coarse.matches ? 'TAP' : 'CLICK');
+let touchedAt = 0; // last touch, so the crosshair hides on menus for finger play
 let shake = 0;
 let flash = null; // muzzle flash at the last real click
 const DUST = Array.from({ length: 60 }, () => ({ x: Math.random(), y: Math.random(), s: 0.5 + Math.random() * 1.8, v: 0.004 + Math.random() * 0.012 }));
@@ -106,8 +111,17 @@ canvas.addEventListener('pointerdown', (e) => {
   unlockAudio();
   if (SOAK) return;
   const p = toLogical(e); input.x = p.x; input.y = p.y; lastInput = performance.now();
+  if (e.pointerType === 'touch') { touchedAt = lastInput; if (state.name === 'attract') goLandscape(); }
   press(p.x, p.y);
 });
+// On phones the first tap goes fullscreen and asks to stay sideways (Android Chrome
+// supports both; iPhone Safari ignores them, and the rotate prompt covers it).
+function goLandscape() {
+  if (!document.fullscreenEnabled || document.fullscreenElement) return;
+  document.documentElement.requestFullscreen({ navigationUI: 'hide' })
+    .then(() => screen.orientation?.lock?.('landscape'))
+    .catch(() => { /* not allowed here: the game still works in the browser window */ });
+}
 function press(x, y) {
   for (const b of buttons) {
     if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { sfx.ui(); b.on(); return; }
@@ -320,13 +334,16 @@ function draw() {
     text('PEEK  ·  TRACK  ·  LAST HIT', W / 2, 315, { size: 34, weight: 700, color: C.sky, align: 'center' });
     text('Three reflex tests. 60 seconds. One score.', W / 2, 368, { size: 26, weight: 500, color: C.dim, align: 'center' });
     g.globalAlpha = 0.6 + 0.4 * Math.sin(state.t / 260); // pulse
-    text(pads.connected ? 'PRESS START OR CLICK TO PLAY' : 'CLICK ANYWHERE TO PLAY', W / 2, 470, { size: 48, weight: 900, color: C.gold, align: 'center' });
+    text(pads.connected ? `PRESS START OR ${TAP()} TO PLAY` : `${TAP()} ANYWHERE TO PLAY`, W / 2, 470, { size: 48, weight: 900, color: C.gold, align: 'center' });
     g.globalAlpha = 1;
     leaderboardPanel(W / 2 - 300, 530, 600, store.today(5), "TODAY'S TOP 5");
-    button('fs', W - 230, H - 70, 190, 46, 'Fullscreen (F)', toggleFullscreen, { size: 18 });
-    button('board', 40, H - 70, 290, 46, 'Open booth leaderboard', () => window.open('board.html' + (SOAK ? '?soak=1' : ''), 'skyg-board'), { size: 18 });
+    if (document.fullscreenEnabled) {
+      if (coarse.matches) button('fs', W - 290, H - 96, 250, 72, 'Fullscreen', toggleFullscreen, { size: 28 });
+      else button('fs', W - 230, H - 70, 190, 46, 'Fullscreen (F)', toggleFullscreen, { size: 18 });
+    }
+    if (!coarse.matches) button('board', 40, H - 70, 290, 46, 'Open booth leaderboard', () => window.open('board.html' + (SOAK ? '?soak=1' : ''), 'skyg-board'), { size: 18 });
     const modeLabel = settings.difficulty === 'standard' ? '' : `${DIFFICULTY[settings.difficulty].label} mode  ·  `;
-    text(`${modeLabel}${isMuted() ? 'Sound off (M)' : 'Sound on (M)'}${pads.connected ? '  ·  Controller connected' : ''}`, W / 2, H - 38, { size: 18, color: C.dim, align: 'center' });
+    text(`${modeLabel}${isMuted() ? 'Sound off' : 'Sound on'}${coarse.matches ? '' : ' (M)'}${pads.connected ? '  ·  Controller connected' : ''}`, W / 2, H - 38, { size: coarse.matches ? 26 : 18, color: C.dim, align: 'center' });
   } else if (state.name === 'countdown') {
     hud(state.index, null, runScore());
     arena();
@@ -357,7 +374,9 @@ function draw() {
     drawSaved();
   }
 
-  if (state.name !== 'attract') crosshair(input.x, input.y, state.name === 'play' && state.stage.kind === 'track' && state.stage.on ? C.mint : C.text);
+  const fingerOnMenu = state.name !== 'play' && performance.now() - touchedAt < 15000;
+  if (fingerOnMenu) { /* a finger needs no crosshair on menus */ }
+  else if (state.name !== 'attract') crosshair(input.x, input.y, state.name === 'play' && state.stage.kind === 'track' && state.stage.on ? C.mint : C.text);
   else crosshair(input.x, input.y);
   if (SOAK) soakOverlay();
 }
@@ -411,17 +430,21 @@ function drawResults() {
   const px = 920, py = 150, pw = 560;
   roundRect(g, px, py, pw, 600, 20); g.fillStyle = C.panel; g.fill(); g.strokeStyle = C.line; g.lineWidth = 2; g.stroke();
   text('ENTER YOUR TAG', px + pw / 2, py + 70, { size: 34, weight: 800, color: C.text, align: 'center' });
-  text(pads.connected ? 'D-pad to pick letters, Start to save' : 'Click the arrows, or type', px + pw / 2, py + 110, { size: 20, color: C.dim, align: 'center' });
+  text(pads.connected ? 'D-pad to pick letters, Start to save' : coarse.matches ? 'Tap a letter or the arrows' : 'Click the arrows, or type', px + pw / 2, py + 110, { size: 20, color: C.dim, align: 'center' });
   for (let i = 0; i < 3; i++) {
     const cx = px + 110 + i * 170, cy = py + 270;
-    button(`up${i}`, cx - 55, cy - 150, 110, 56, '▲', () => cycle(i, -1), { size: 26 });
+    // Bigger arrows for fingers; tapping the letter itself also steps it forward.
+    const aw = coarse.matches ? 140 : 110, ah = coarse.matches ? 72 : 56;
+    button(`up${i}`, cx - aw / 2, cy - 86 - ah, aw, ah, '▲', () => cycle(i, -1), { size: 30 });
+    buttons.push({ id: `tag${i}`, x: cx - 65, y: cy - 80, w: 130, h: 130, on: () => cycle(i, 1) });
     roundRect(g, cx - 65, cy - 80, 130, 130, 16);
     g.fillStyle = '#0b1222'; g.fill(); g.strokeStyle = i === state.cursor ? C.gold : C.line; g.lineWidth = 3; g.stroke();
     text(state.tag[i], cx, cy + 8, { size: 92, weight: 900, color: C.text, align: 'center', base: 'middle', font: MONO });
-    button(`dn${i}`, cx - 55, cy + 64, 110, 56, '▼', () => cycle(i, 1), { size: 26 });
+    button(`dn${i}`, cx - aw / 2, cy + 58, aw, ah, '▼', () => cycle(i, 1), { size: 30 });
   }
   button('save', px + 60, py + 440, pw - 120, 72, 'SAVE MY SCORE', saveTag, { primary: true, size: 30 });
-  button('skip', px + 160, py + 528, pw - 320, 48, 'Skip', toAttract, { size: 20 });
+  if (coarse.matches) button('skip', px + 150, py + 524, pw - 300, 62, 'Skip', toAttract, { size: 26 });
+  else button('skip', px + 160, py + 528, pw - 320, 48, 'Skip', toAttract, { size: 20 });
 }
 
 function drawSaved() {
@@ -439,7 +462,7 @@ function drawSaved() {
   }
   leaderboardPanel(W / 2 + 40, 150, 560, state.top, "TODAY'S LEADERBOARD", res.entry.id);
   button('card', W / 2 + 40, 600, 560, 64, 'Open my scorecard', () => window.open(state.link, '_blank', 'noopener'), { size: 24 });
-  if (state.t > 1200) text('Next player: click to start', W / 2 + 320, H - 60, { size: 28, weight: 800, color: C.sky, align: 'center' });
+  if (state.t > 1200) text(`Next player: ${TAP().toLowerCase()} to start`, W / 2 + 320, H - 60, { size: 28, weight: 800, color: C.sky, align: 'center' });
 }
 
 // Chrome-only heap stats; other browsers just leave the line out.
@@ -455,14 +478,20 @@ function soakOverlay() {
 }
 
 // ---------------- loop ----------------
+// Fit the 16:9 picture inside the visible area, minus any notch or rounded-corner insets.
 function resize() {
   const dpr = Math.min(devicePixelRatio || 1, 2);
-  const s = Math.min(innerWidth / W, innerHeight / H);
+  const cs = getComputedStyle(document.body), px = (k) => parseFloat(cs[k]) || 0;
+  const vw = (visualViewport?.width ?? innerWidth) - px('paddingLeft') - px('paddingRight');
+  const vh = (visualViewport?.height ?? innerHeight) - px('paddingTop') - px('paddingBottom');
+  const s = Math.max(0.1, Math.min(vw / W, vh / H));
   canvas.style.width = `${W * s}px`; canvas.style.height = `${H * s}px`;
   canvas.width = Math.round(W * s * dpr); canvas.height = Math.round(H * s * dpr);
   scale = s * dpr;
 }
 addEventListener('resize', resize);
+visualViewport?.addEventListener('resize', resize);
+screen.orientation?.addEventListener?.('change', () => setTimeout(resize, 150));
 resize();
 toAttract();
 
@@ -470,7 +499,9 @@ let prev = performance.now();
 function frame(now) {
   const raw = now - prev; prev = now;
   const dt = Math.min(raw, 50);
-  for (let i = 0; i < SPEED; i++) update(dt);
+  // Held upright on a phone: freeze the run (and its idle timer) until it turns sideways.
+  if (portraitBlock.matches && !SOAK) lastInput = performance.now();
+  else for (let i = 0; i < SPEED; i++) update(dt);
   draw();
   soakStats.frames++;
   if (raw > soakStats.worstFrame && now - bootAt > 3000) soakStats.worstFrame = Math.round(raw);

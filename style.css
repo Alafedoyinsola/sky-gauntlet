@@ -1,6 +1,18 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: #0b1222; color: #e8f1ff; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
-body.game { display: grid; place-items: center; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; }
+body.game { display: grid; place-items: center; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
+  height: 100vh; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+
+/* Phones held upright: ask to turn sideways (the game pauses meanwhile). */
+.rotate { display: none; }
+@media (orientation: portrait) and (pointer: coarse) {
+  body.game .rotate { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; background: #0b1222f2; }
+  .rotate p { margin: 0; font-size: 24px; font-weight: 800; }
+  .rotate small { color: #8a97b4; font-size: 16px; }
+  .rotate svg { animation: tilt 2.4s ease-in-out infinite; }
+}
+@keyframes tilt { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { .rotate svg { animation: none; } }
 body.game canvas { display: block; cursor: none; }
 
 /* Booth leaderboard (second monitor) */
@@ -90,3 +102,17 @@ body.card { display: grid; place-items: center; min-height: 100vh; padding: 16px
 .card-actions :focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
 .card-msg { margin: 0; color: #e8f1ff; text-align: center; min-height: 1.2em; }
 .card-note { margin: 0; color: #8a97b4; font-size: 14px; text-align: center; }
+
+/* Narrow screens: stack the leaderboard and the operator panel. */
+@media (max-width: 700px), (orientation: portrait) {
+  body.board { padding: 3vh 4vw; overflow: auto; }
+  .board main { grid-template-columns: 1fr; }
+  .board h1 { font-size: 5vh; }
+  .board footer { flex-direction: column; gap: 4px; }
+}
+@media (max-width: 600px) {
+  .op-card { padding: 18px; }
+  .op-grid { grid-template-columns: 1fr; }
+  .op-choice { grid-template-columns: auto 1fr; }
+  .op-choice small { grid-column: 2; }
+}
