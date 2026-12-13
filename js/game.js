@@ -1,0 +1,364 @@
+// Sky Gauntlet: the booth game. One run is three 20-second stages
+// (Peek, Track, Last Hit), then a score screen and a 3-letter tag.
+
+import { W, H, ARENA, STAGES, roundRect } from './stages.js';
+import { STAGE_MS, cleanTag, summarise, clamp } from './score.js';
+import { createStore, channel } from './store.js';
+import { createBot } from './bot.js';
+import { unlockAudio, sfx, setMuted, isMuted } from './audio.js';
+
+const params = new URLSearchParams(location.search);
+const SOAK = params.has('soak');
+const SPEED = SOAK ? clamp(Number(params.get('speed')) || 1, 1, 20) : 1;
+const IDLE_PLAY_MS = 10000;
+const IDLE_RESULTS_MS = 25000;
+const COUNTDOWN_MS = 2600;
+const SAVED_MS = 7000;
+
+const store = createStore(localStorage, { key: SOAK ? 'skyg-soak:v1' : 'skyg:v1' });
+const bc = channel(store.key);
+
+const canvas = document.getElementById('game');
+const g = canvas.getContext('2d');
+let scale = 1;
+
+const FONT = '"Segoe UI", system-ui, -apple-system, sans-serif';
+const MONO = 'ui-monospace, Consolas, "Cascadia Mono", monospace';
+const C = { bg: '#0b1222', panel: '#111b31', line: '#22304f', sky: '#3ab4f2', mint: '#7cf2c4', gold: '#ffd166', red: '#ff6b7a', text: '#e8f1ff', dim: '#8a97b4' };
+
+// ---------------- state ----------------
+const input = { x: W / 2, y: H / 2 };
+let lastInput = performance.now();
+let buttons = [];
+let state = null;
+let demo = null; // attract-screen bot run
+const soakStats = { rounds: 0, startedAt: Date.now(), frames: 0, fps: 0, fpsAt: performance.now(), worstFrame: 0 };
+const bootAt = performance.now();
+const INFO = STAGES.map((f) => { const s = f(); return { title: s.title, hint: s.hint }; });
+
+function toAttract() {
+  state = { name: 'attract', t: 0 };
+  demo = { bot: createBot(Math.random, 0.8), stageIndex: 0, stage: STAGES[0]() };
+}
+function startRun() {
+  state = { name: 'countdown', t: 0, index: 0, results: [], bot: SOAK ? createBot(Math.random, 0.85) : null, ticked: 0 };
+  sfx.ui();
+}
+function startStage() {
+  state.name = 'play';
+  state.stage = STAGES[state.index]();
+  state.bot && state.bot.reset();
+  sfx.go();
+}
+function finishStage() {
+  state.results.push(state.stage.stats());
+  if (state.index < STAGES.length - 1) {
+    state.index++; state.name = 'countdown'; state.t = 0; state.ticked = 0;
+  } else {
+    const sum = summarise(state.results);
+    state = { name: 'results', t: 0, results: state.results, sum, tag: ['A', 'A', 'A'], cursor: 0, rankIfSaved: store.wouldRank(sum.total) };
+    sfx.end();
+  }
+}
+function saveTag() {
+  const name = cleanTag(state.tag.join(''));
+  const res = store.add({ name, score: state.sum.total, parts: state.sum.parts });
+  bc && bc.postMessage({ type: 'score', id: res.entry.id });
+  state = { name: 'saved', t: 0, res, sum: state.sum, top: store.today(8) };
+  sfx.perfect();
+}
+
+// ---------------- input ----------------
+function toLogical(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
+}
+canvas.addEventListener('pointermove', (e) => {
+  if (SOAK) return;
+  const p = toLogical(e); input.x = p.x; input.y = p.y; lastInput = performance.now();
+});
+canvas.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  unlockAudio();
+  if (SOAK) return;
+  const p = toLogical(e); input.x = p.x; input.y = p.y; lastInput = performance.now();
+  press(p.x, p.y);
+});
+function press(x, y) {
+  for (const b of buttons) {
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { sfx.ui(); b.on(); return; }
+  }
+  if (state.name === 'attract') { startRun(); return; }
+  if (state.name === 'saved' && state.t > 1200) { startRun(); return; }
+  if (state.name === 'play') {
+    const r = state.stage.click(x, y);
+    const map = { hit: 'hit', miss: 'miss', perfect: 'perfect', good: 'good', early: 'early' };
+    if (map[r]) sfx[map[r]]();
+  }
+}
+addEventListener('keydown', (e) => {
+  lastInput = performance.now();
+  if (e.key === 'Escape') { toAttract(); return; }
+  if (e.key === 'm' || e.key === 'M') { if (state.name !== 'results') { setMuted(!isMuted()); return; } }
+  if ((e.key === 'f' || e.key === 'F') && state.name !== 'results') { toggleFullscreen(); return; }
+  if (state.name === 'results') {
+    if (/^[a-z0-9]$/i.test(e.key)) { state.tag[state.cursor] = e.key.toUpperCase(); state.cursor = Math.min(2, state.cursor + 1); sfx.ui(); }
+    else if (e.key === 'Backspace') { state.cursor = Math.max(0, state.cursor - (state.tag[state.cursor] === 'A' ? 1 : 0)); state.tag[state.cursor] = 'A'; }
+    else if (e.key === 'Enter') saveTag();
+  } else if ((e.key === ' ' || e.key === 'Enter') && (state.name === 'attract' || (state.name === 'saved' && state.t > 1200))) startRun();
+});
+for (const ev of ['contextmenu', 'selectstart', 'dragstart']) addEventListener(ev, (e) => e.preventDefault());
+function toggleFullscreen() {
+  if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {});
+}
+const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+function cycle(i, d) {
+  const k = GLYPHS.indexOf(state.tag[i]);
+  state.tag[i] = GLYPHS[(k + d + GLYPHS.length) % GLYPHS.length];
+  state.cursor = i;
+}
+
+// ---------------- update ----------------
+function update(dt) {
+  state.t += dt;
+  const idle = performance.now() - lastInput;
+  if (state.name === 'attract') {
+    const d = demo;
+    const act = d.bot.step(d.stage, dt);
+    d.stage.update(dt, act);
+    if (act.click) d.stage.click(act.x, act.y);
+    if (d.stage.t >= STAGE_MS) { d.stageIndex = (d.stageIndex + 1) % STAGES.length; d.stage = STAGES[d.stageIndex](); d.bot.reset(); }
+    if (SOAK && state.t > 400) startRun();
+  } else if (state.name === 'countdown') {
+    const n = Math.ceil((COUNTDOWN_MS - state.t) / 800);
+    if (n !== state.ticked && n > 0 && n <= 3) { state.ticked = n; sfx.tick(); }
+    if (state.t >= COUNTDOWN_MS) startStage();
+    if (!SOAK && idle > IDLE_PLAY_MS + COUNTDOWN_MS) toAttract();
+  } else if (state.name === 'play') {
+    const s = state.stage;
+    let pointer = input;
+    if (state.bot) {
+      const act = state.bot.step(s, dt);
+      input.x = act.x; input.y = act.y; pointer = input;
+      if (act.click) { s.update(dt, pointer); s.click(act.x, act.y); pointer = null; }
+    }
+    if (pointer) s.update(dt, pointer);
+    if (s.kind === 'peek' && s.escapes !== state.escapes) { state.escapes = s.escapes; if (s.escapes) sfx.gone(); }
+    if (s.t >= STAGE_MS) finishStage();
+    else if (!SOAK && idle > IDLE_PLAY_MS) toAttract(); // the player walked away
+  } else if (state.name === 'results') {
+    if (SOAK && state.t > 500) { state.tag = ['B', 'O', 'T']; saveTag(); }
+    else if (!SOAK && idle > IDLE_RESULTS_MS) toAttract();
+  } else if (state.name === 'saved') {
+    if (SOAK && state.t > 600) { soakStats.rounds++; toAttract(); }
+    else if (state.t > SAVED_MS) toAttract();
+  }
+}
+
+// ---------------- drawing ----------------
+function text(str, x, y, { size = 28, weight = 600, color = C.text, align = 'left', font = FONT, base = 'alphabetic' } = {}) {
+  g.font = `${weight} ${size}px ${font}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = base;
+  g.fillText(str, x, y);
+}
+function button(id, x, y, w, h, label, on, { primary = false, size = 26 } = {}) {
+  const hover = input.x >= x && input.x <= x + w && input.y >= y && input.y <= y + h;
+  roundRect(g, x, y, w, h, 12);
+  g.fillStyle = primary ? (hover ? '#5cc6ff' : C.sky) : (hover ? '#1d2b4b' : C.panel);
+  g.fill();
+  g.strokeStyle = primary ? C.sky : C.line; g.lineWidth = 2; g.stroke();
+  text(label, x + w / 2, y + h / 2 + 1, { size, weight: 700, color: primary ? '#061223' : C.text, align: 'center', base: 'middle' });
+  buttons.push({ id, x, y, w, h, on });
+}
+function background() {
+  g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+  g.strokeStyle = '#ffffff08'; g.lineWidth = 1;
+  for (let x = 0; x <= W; x += 50) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+  for (let y = 0; y <= H; y += 50) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+}
+function arena() {
+  roundRect(g, ARENA.x, ARENA.y, ARENA.w, ARENA.h, 18);
+  g.fillStyle = '#0e1730'; g.fill();
+  g.strokeStyle = C.line; g.lineWidth = 2; g.stroke();
+}
+function fx(list) {
+  for (const f of list) {
+    g.globalAlpha = 1 - f.age / 700;
+    text(f.text, f.x, f.y, { size: 26, weight: 800, color: f.color, align: 'center', font: MONO });
+  }
+  g.globalAlpha = 1;
+}
+function crosshair(x, y, color = C.text) {
+  g.strokeStyle = '#000000aa'; g.lineWidth = 5; cross(x, y, color);
+  g.strokeStyle = color; g.lineWidth = 2; cross(x, y, color);
+}
+function cross(x, y, color) {
+  g.beginPath();
+  g.moveTo(x - 16, y); g.lineTo(x - 5, y); g.moveTo(x + 5, y); g.lineTo(x + 16, y);
+  g.moveTo(x, y - 16); g.lineTo(x, y - 5); g.moveTo(x, y + 5); g.lineTo(x, y + 16);
+  g.stroke();
+  g.fillStyle = color; g.fillRect(x - 1.5, y - 1.5, 3, 3);
+}
+function hud(index, stage, runningScore) {
+  const names = STAGES.map((f, i) => ['PEEK', 'TRACK', 'LAST HIT'][i]);
+  let x = 60;
+  for (let i = 0; i < names.length; i++) {
+    const active = i === index, done = i < index;
+    const w = 170;
+    roundRect(g, x, 40, w, 46, 23);
+    g.fillStyle = active ? C.sky : done ? '#1d3a3a' : C.panel; g.fill();
+    g.strokeStyle = active ? C.sky : C.line; g.lineWidth = 2; g.stroke();
+    text(`${i + 1} ${names[i]}`, x + w / 2, 70, { size: 20, weight: 800, color: active ? '#061223' : done ? C.mint : C.dim, align: 'center' });
+    x += w + 14;
+  }
+  text(`${Math.round(runningScore)}`, W - 60, 82, { size: 56, weight: 800, color: C.text, align: 'right', font: MONO });
+  text('SCORE', W - 60, 32, { size: 16, weight: 700, color: C.dim, align: 'right' });
+  if (stage) {
+    const left = clamp(1 - stage.t / STAGE_MS, 0, 1);
+    g.fillStyle = C.panel; g.fillRect(60, 104, W - 120, 10);
+    g.fillStyle = left < 0.2 ? C.red : C.sky; g.fillRect(60, 104, (W - 120) * left, 10);
+    text(`${Math.ceil(left * STAGE_MS / 1000)}s`, W / 2, 140, { size: 22, weight: 700, color: C.dim, align: 'center', font: MONO });
+  }
+}
+const runScore = () => state.results.reduce((a, r) => a + r.score, 0) + (state.stage && state.name === 'play' ? state.stage.score : 0);
+
+function draw() {
+  buttons = [];
+  g.setTransform(scale, 0, 0, scale, 0, 0);
+  background();
+
+  if (state.name === 'attract') {
+    arena();
+    g.globalAlpha = 0.45; demo.stage.draw(g); fx(demo.stage.fx); crosshair(demo.bot.x, demo.bot.y, C.mint); g.globalAlpha = 1;
+    g.fillStyle = '#0b1222cc'; g.fillRect(0, 0, W, H);
+    text('SKY GAUNTLET', W / 2, 250, { size: 110, weight: 900, color: C.text, align: 'center' });
+    text('PEEK  ·  TRACK  ·  LAST HIT', W / 2, 315, { size: 34, weight: 700, color: C.sky, align: 'center' });
+    text('Three reflex tests. 60 seconds. One score.', W / 2, 368, { size: 26, weight: 500, color: C.dim, align: 'center' });
+    const pulse = 0.6 + 0.4 * Math.sin(state.t / 260);
+    g.globalAlpha = pulse;
+    text('CLICK ANYWHERE TO PLAY', W / 2, 470, { size: 48, weight: 900, color: C.gold, align: 'center' });
+    g.globalAlpha = 1;
+    leaderboardPanel(W / 2 - 300, 530, 600, store.today(5), "TODAY'S TOP 5");
+    button('fs', W - 230, H - 70, 190, 46, 'Fullscreen (F)', toggleFullscreen, { size: 18 });
+    button('board', 40, H - 70, 290, 46, 'Open booth leaderboard', () => window.open('board.html' + (SOAK ? '?soak=1' : ''), 'skyg-board'), { size: 18 });
+    text(isMuted() ? 'Sound off (M)' : 'Sound on (M)', W / 2, H - 38, { size: 18, color: C.dim, align: 'center' });
+  } else if (state.name === 'countdown') {
+    hud(state.index, null, runScore());
+    arena();
+    const stage = INFO[state.index];
+    text(`STAGE ${state.index + 1} OF 3`, W / 2, 330, { size: 30, weight: 700, color: C.sky, align: 'center' });
+    text(stage.title, W / 2, 440, { size: 120, weight: 900, color: C.text, align: 'center' });
+    text(stage.hint, W / 2, 510, { size: 30, weight: 500, color: C.dim, align: 'center' });
+    const n = Math.ceil((COUNTDOWN_MS - state.t) / 800);
+    text(n > 3 ? '' : String(Math.max(1, n)), W / 2, 680, { size: 120, weight: 900, color: C.gold, align: 'center', font: MONO });
+  } else if (state.name === 'play') {
+    hud(state.index, state.stage, runScore());
+    arena();
+    state.stage.draw(g);
+    fx(state.stage.fx);
+  } else if (state.name === 'results') {
+    drawResults();
+  } else if (state.name === 'saved') {
+    drawSaved();
+  }
+
+  if (state.name !== 'attract') crosshair(input.x, input.y, state.name === 'play' && state.stage.kind === 'track' && state.stage.on ? C.mint : C.text);
+  else crosshair(input.x, input.y);
+  if (SOAK) soakOverlay();
+}
+
+function leaderboardPanel(x, y, w, list, title, highlightId) {
+  roundRect(g, x, y, w, 40 + Math.max(1, list.length) * 40 + 20, 16);
+  g.fillStyle = '#111b31ee'; g.fill(); g.strokeStyle = C.line; g.lineWidth = 2; g.stroke();
+  text(title, x + 24, y + 34, { size: 20, weight: 800, color: C.sky });
+  if (!list.length) text('No scores yet. Be the first!', x + 24, y + 78, { size: 22, color: C.dim });
+  list.forEach((e, i) => {
+    const yy = y + 78 + i * 40;
+    const hi = e.id === highlightId;
+    if (hi) { g.fillStyle = '#3ab4f233'; g.fillRect(x + 8, yy - 28, w - 16, 38); }
+    text(`${i + 1}.`, x + 24, yy, { size: 24, weight: 700, color: i === 0 ? C.gold : C.dim, font: MONO });
+    text(e.name, x + 90, yy, { size: 26, weight: 800, color: hi ? C.gold : C.text, font: MONO });
+    text(String(e.score), x + w - 24, yy, { size: 26, weight: 800, color: hi ? C.gold : C.text, align: 'right', font: MONO });
+  });
+}
+
+function drawResults() {
+  const { sum, results } = state;
+  text('RUN COMPLETE', 120, 130, { size: 34, weight: 800, color: C.sky });
+  text(String(sum.total), 120, 250, { size: 120, weight: 900, color: C.text, font: MONO });
+  text(`Today you'd place #${state.rankIfSaved}`, 120, 300, { size: 28, weight: 600, color: C.gold });
+  const rows = [
+    ['PEEK', results[0].score, results[0].avgReaction ? `avg reaction ${results[0].avgReaction} ms · ${results[0].hits} hits` : 'no hits'],
+    ['TRACK', results[1].score, `on target ${results[1].accuracy}% · best streak ${(results[1].bestStreak / 1000).toFixed(1)} s`],
+    ['LAST HIT', results[2].score, `${results[2].perfect} perfect · ${results[2].good} good · ${results[2].missed} missed`],
+  ];
+  const max = Math.max(1, ...rows.map((r) => r[1]));
+  rows.forEach(([name, score, detail], i) => {
+    const y = 380 + i * 130;
+    text(name, 120, y, { size: 26, weight: 800, color: C.dim });
+    text(String(Math.round(score)), 760, y, { size: 30, weight: 800, color: C.text, align: 'right', font: MONO });
+    g.fillStyle = C.panel; g.fillRect(120, y + 16, 640, 14);
+    g.fillStyle = C.sky; g.fillRect(120, y + 16, 640 * score / max, 14);
+    text(detail, 120, y + 64, { size: 22, color: C.dim });
+  });
+
+  const px = 920, py = 150, pw = 560;
+  roundRect(g, px, py, pw, 600, 20); g.fillStyle = C.panel; g.fill(); g.strokeStyle = C.line; g.lineWidth = 2; g.stroke();
+  text('ENTER YOUR TAG', px + pw / 2, py + 70, { size: 34, weight: 800, color: C.text, align: 'center' });
+  text('Click the arrows, or type', px + pw / 2, py + 110, { size: 20, color: C.dim, align: 'center' });
+  for (let i = 0; i < 3; i++) {
+    const cx = px + 110 + i * 170, cy = py + 270;
+    button(`up${i}`, cx - 55, cy - 150, 110, 56, '▲', () => cycle(i, -1), { size: 26 });
+    roundRect(g, cx - 65, cy - 80, 130, 130, 16);
+    g.fillStyle = '#0b1222'; g.fill(); g.strokeStyle = i === state.cursor ? C.gold : C.line; g.lineWidth = 3; g.stroke();
+    text(state.tag[i], cx, cy + 8, { size: 92, weight: 900, color: C.text, align: 'center', base: 'middle', font: MONO });
+    button(`dn${i}`, cx - 55, cy + 64, 110, 56, '▼', () => cycle(i, 1), { size: 26 });
+  }
+  button('save', px + 60, py + 440, pw - 120, 72, 'SAVE MY SCORE', saveTag, { primary: true, size: 30 });
+  button('skip', px + 160, py + 528, pw - 320, 48, 'Skip', toAttract, { size: 20 });
+}
+
+function drawSaved() {
+  const { res, sum } = state;
+  text(`#${res.dailyRank}`, W / 2 - 360, 330, { size: 200, weight: 900, color: C.gold, align: 'center', font: MONO });
+  text('TODAY', W / 2 - 360, 400, { size: 36, weight: 800, color: C.text, align: 'center' });
+  text(`${res.entry.name} · ${sum.total}`, W / 2 - 360, 470, { size: 34, weight: 700, color: C.dim, align: 'center', font: MONO });
+  if (res.allRank && res.allRank <= 10) text(`#${res.allRank} all-time!`, W / 2 - 360, 530, { size: 30, weight: 800, color: C.mint, align: 'center' });
+  leaderboardPanel(W / 2 + 40, 150, 560, state.top, "TODAY'S LEADERBOARD", res.entry.id);
+  if (state.t > 1200) text('Next player: click to start', W / 2, H - 60, { size: 30, weight: 800, color: C.sky, align: 'center' });
+}
+
+function soakOverlay() {
+  const up = Math.round((Date.now() - soakStats.startedAt) / 1000);
+  const mem = performance.memory ? `${(performance.memory.usedJSHeapSize / 1048576).toFixed(1)} MB heap` : '';
+  const lines = [`SOAK TEST x${SPEED}`, `rounds ${soakStats.rounds}`, `uptime ${Math.floor(up / 60)}m ${up % 60}s`, `${soakStats.fps} fps · worst frame ${soakStats.worstFrame} ms`, `board ${store.size()} bytes`, mem];
+  roundRect(g, W - 380, H - 40 - lines.length * 28, 360, lines.length * 28 + 20, 10);
+  g.fillStyle = '#000000cc'; g.fill();
+  lines.forEach((l, i) => text(l, W - 360, H - 30 - (lines.length - 1 - i) * 28 - 8, { size: 18, weight: 600, color: i ? C.mint : C.gold, font: MONO }));
+  window.__soak = { ...soakStats, uptime: up, boardBytes: store.size(), heapMB: performance.memory ? performance.memory.usedJSHeapSize / 1048576 : null };
+}
+
+// ---------------- loop ----------------
+function resize() {
+  const dpr = Math.min(devicePixelRatio || 1, 2);
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  canvas.style.width = `${W * s}px`; canvas.style.height = `${H * s}px`;
+  canvas.width = Math.round(W * s * dpr); canvas.height = Math.round(H * s * dpr);
+  scale = s * dpr;
+}
+addEventListener('resize', resize);
+resize();
+toAttract();
+
+let prev = performance.now();
+function frame(now) {
+  const raw = now - prev; prev = now;
+  const dt = Math.min(raw, 50);
+  for (let i = 0; i < SPEED; i++) update(dt);
+  draw();
+  soakStats.frames++;
+  if (raw > soakStats.worstFrame && now - bootAt > 3000) soakStats.worstFrame = Math.round(raw);
+  if (now - soakStats.fpsAt >= 1000) { soakStats.fps = soakStats.frames; soakStats.frames = 0; soakStats.fpsAt = now; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__game = { get state() { return state; }, store };

@@ -1,0 +1,56 @@
+# Sky Gauntlet
+
+A 60-second reflex gauntlet built for esports event booths. One run is three 20-second stages, each training a skill competitive players actually use:
+
+| Stage | What you do | Skill |
+|---|---|---|
+| **1. Peek** | Click targets the moment they lean out of cover. Faster hits score more; stray clicks cost points. | Reacting to an enemy peek |
+| **2. Track** | Keep your crosshair on a drone that jukes and speeds up. Staying on builds a streak multiplier (up to 1.75x). | Tracking aim |
+| **3. Last Hit** | Click each crystal when its health bar is in the red zone. Too early is penalised; closer to zero is "perfect". | Last-hit timing |
+
+Mouse only, no tutorial needed: each stage shows a one-line instruction and a 3-2-1 countdown.
+
+## Booth-ready
+
+- **Attract mode**: when nobody is playing, a bot plays the stages behind the title screen.
+- **Clean reset**: if a player walks away mid-run (10 s without input) or on the score screen (25 s), the game returns to the attract screen by itself. `Esc` also resets.
+- **Local live leaderboard on a second monitor**: open `board.html` in a second window. It updates the instant a score is saved, with no network: scores live in the browser's local storage on that machine and the two windows talk over a `BroadcastChannel`. Today's top 10 plus all-time top 5; it rolls over at midnight.
+- **Kiosk touches**: custom crosshair, no right-click menu or text selection, `F` for fullscreen, `M` to mute.
+- **Staff control**: `Ctrl+Shift+X` on the leaderboard clears today's board (asks first).
+- **Tags**: 3 characters, set with on-screen arrows (mouse only) or the keyboard, with a small profanity filter.
+- **Soak test**: `/?soak&speed=8` makes the bot play full runs back to back, saving to a separate test board, with an overlay of rounds, FPS, worst frame time, board size and heap size.
+
+## Run it
+
+Needs [Node.js](https://nodejs.org) 18 or newer. No dependencies to install.
+
+```
+npm start
+```
+
+Then open <http://localhost:5173/> for the game and <http://localhost:5173/board.html> for the leaderboard (drag it to the second monitor and press `F`). Everything runs offline.
+
+It is a plain static site, so any static host works too.
+
+## Tests
+
+```
+npm test
+```
+
+Covers scoring, tag cleaning, the leaderboard store (ranking, daily rollover, size limits, corrupt data) and the stages, plus a headless soak that plays 500 full bot runs and checks that effects and storage stay bounded.
+
+## How it's built
+
+Plain HTML, CSS and JavaScript modules with a single `<canvas>`: no engine, no build step, no assets to download. All art is drawn in code and all sounds are synthesized with the Web Audio API, so everything is original.
+
+- `js/score.js`: scoring rules
+- `js/stages.js`: the three stages (logic and drawing)
+- `js/bot.js`: the AI player for attract mode and soak tests
+- `js/store.js`: the offline leaderboard
+- `js/game.js`: the booth flow, screens and input
+- `js/board.js`: the second-screen leaderboard
+
+## License
+
+MIT

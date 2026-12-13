@@ -1,0 +1,13 @@
+{
+  "name": "sky-gauntlet",
+  "version": "1.0.0",
+  "description": "A 60-second reflex gauntlet for esports event booths: Peek, Track, Last Hit. Offline local leaderboard on a second screen.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=18" }
+}

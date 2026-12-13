@@ -1,0 +1,24 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #0b1222; color: #e8f1ff; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+body.game { display: grid; place-items: center; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; }
+body.game canvas { display: block; cursor: none; }
+
+/* Booth leaderboard (second monitor) */
+body.board { padding: 4vh 5vw; display: grid; grid-template-rows: auto 1fr auto; gap: 3vh; min-height: 100vh; overflow: hidden; }
+.board header { display: flex; align-items: baseline; justify-content: space-between; }
+.board h1 { margin: 0; font-size: 6vh; font-weight: 900; letter-spacing: 0.02em; }
+.board h1 span { color: #3ab4f2; }
+.board .clock { font: 700 4vh ui-monospace, Consolas, monospace; color: #8a97b4; }
+.board main { display: grid; grid-template-columns: 2fr 1fr; gap: 3vw; min-height: 0; }
+.board section { background: #111b31; border: 2px solid #22304f; border-radius: 2vh; padding: 3vh 2vw; min-height: 0; }
+.board h2 { margin: 0 0 2vh; font-size: 2.6vh; color: #3ab4f2; letter-spacing: 0.08em; }
+.board ol { list-style: none; margin: 0; padding: 0; }
+.board li { display: grid; grid-template-columns: 4ch 1fr auto; align-items: baseline; padding: 0.9vh 1vw; border-radius: 1vh; font: 800 4.4vh ui-monospace, Consolas, monospace; }
+.board #all li { font-size: 3vh; }
+.board li .rank { color: #8a97b4; }
+.board li:first-child .rank { color: #ffd166; }
+.board li .score { text-align: right; }
+.board li.new { animation: flash 2.4s ease-out 1; }
+.board .empty { color: #8a97b4; font-size: 3vh; }
+.board footer { color: #8a97b4; font-size: 2.2vh; display: flex; justify-content: space-between; }
+@keyframes flash { 0% { background: #ffd166; color: #061223; } 100% { background: transparent; } }
