@@ -26,6 +26,10 @@ Mouse only, no tutorial needed: each stage shows a one-line instruction and a 3-
   The leaderboard window follows these settings live.
 - **Skill profile**: the results screen compares each stage with everyone who played today on that machine ("Better than 82% today" for reaction, tracking and timing), once at least 3 people have played.
 - **Scorecards to take home**: after saving, a QR code appears. Players scan it with their phone and get an image card (tag, score, tier, skill profile, event name) to save or share. There's no server: the run is packed into the link's `#fragment`, which phones never send to a web server, and `card.html` on the public site draws the card on the phone. The QR code is made by a small built-in encoder (`js/qr.js`), so this works on an offline booth machine. Operators can turn it off, or point it at their own copy of the site.
+- **Accessibility**: two switches on the title screen (and defaults in the operator panel).
+  - *Colour-blind mode* swaps red-pink and mint for orange and white, which differ in brightness as well as hue (a test checks the contrast). Colour is never the only signal anyway: the Last Hit bar shows stripes in the strike zone, Track's brackets thicken when you're on target, and every hit shows its result as text.
+  - *Reduce motion* turns off screen shake, bobbing, spinning and pulsing, and cuts particles by two-thirds. It follows the device's own reduce-motion setting until a player changes it.
+  - Screen readers hear each stage's instructions, the final score and tier, and where the score placed, through a live region.
 - **Phones and tablets**: the game fills the screen around notches and rounded corners. Held upright, a phone shows "Turn your phone sideways to play" and pauses the run. The first tap goes fullscreen and asks to stay in landscape where the browser allows it (Android Chrome); iPhone Safari keeps the browser bar, and the game still fits. Touch screens get "TAP" wording, bigger tag arrows (or tap a letter to step it forward), and no crosshair on menus. The leaderboard and operator panel stack on narrow screens.
 - **Controllers**: plug in an Xbox, PlayStation or other standard USB/Bluetooth pad. Left stick aims, A / Cross or RT / R2 shoots, Start begins a run and saves a tag, the d-pad picks tag letters, B skips. Touchscreens work too (tap to shoot).
 - **Staff control**: `Ctrl+Shift+X` on the leaderboard clears today's board (asks first).
@@ -63,6 +67,7 @@ Plain HTML, CSS and JavaScript modules with a single `<canvas>`: no engine, no b
 - `js/settings.js`: operator settings, difficulty presets, CSV export and backups
 - `js/operator.js`: the staff settings panel
 - `js/gamepad.js`: controller input
+- `js/a11y.js`: colour-blind palette and reduced motion
 - `js/card.js`, `js/cardpage.js`, `card.html`: scorecards
 - `js/qr.js`: QR code encoder (byte mode, level M, versions 1-10), checked against published reference values in the tests
 - `js/game.js`: the booth flow, screens and input

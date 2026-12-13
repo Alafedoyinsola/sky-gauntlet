@@ -41,6 +41,9 @@ export function createOperatorPanel({ storage, getSettings, getStore, onApply, o
   const sound = el('input', { type: 'checkbox', id: 'op-sound' });
   const idlePlay = el('input', { type: 'number', min: 5, max: 60, step: 1, id: 'op-idle-play' });
   const idleResults = el('input', { type: 'number', min: 10, max: 120, step: 1, id: 'op-idle-results' });
+  const colorSafe = el('input', { type: 'checkbox', id: 'op-color-safe' });
+  const motionSel = el('select', { id: 'op-motion' },
+    el('option', { value: 'auto' }, "Follow the device's setting"), el('option', { value: 'full' }, 'Full motion'), el('option', { value: 'reduced' }, 'Reduced motion'));
   const cardQR = el('input', { type: 'checkbox', id: 'op-card-qr' });
   const cardBase = el('input', { type: 'url', maxLength: 120, placeholder: PUBLIC_BASE, id: 'op-card-base' });
   const counts = el('p', { className: 'op-counts' });
@@ -51,6 +54,7 @@ export function createOperatorPanel({ storage, getSettings, getStore, onApply, o
     for (const r of document.querySelectorAll('input[name=op-diff]')) r.checked = r.value === s.difficulty;
     sound.checked = s.sound; idlePlay.value = s.idlePlaySec; idleResults.value = s.idleResultsSec;
     cardQR.checked = s.cardQR; cardBase.value = s.cardBase;
+    colorSafe.checked = s.colorSafe; motionSel.value = s.motion;
     const st = getStore();
     counts.textContent = `${DIFFICULTY[s.difficulty].label} board: ${st.today(1000).length} scores today, ${st.allTime(1000).length} on the all-time list.`;
   }
@@ -60,6 +64,7 @@ export function createOperatorPanel({ storage, getSettings, getStore, onApply, o
       difficulty: document.querySelector('input[name=op-diff]:checked')?.value,
       sound: sound.checked, idlePlaySec: idlePlay.value, idleResultsSec: idleResults.value,
       cardQR: cardQR.checked, cardBase: cardBase.value,
+      colorSafe: colorSafe.checked, motion: motionSel.value,
     });
   }
 
@@ -117,6 +122,10 @@ export function createOperatorPanel({ storage, getSettings, getStore, onApply, o
       el('label', { className: 'op-row', htmlFor: 'op-idle-play' }, el('span', {}, 'Reset if idle during play (s)'), idlePlay),
       el('label', { className: 'op-row', htmlFor: 'op-idle-results' }, el('span', {}, 'Reset if idle on results (s)'), idleResults),
       el('label', { className: 'op-check', htmlFor: 'op-sound' }, sound, el('span', {}, 'Sound on'))),
+    el('h3', {}, 'Accessibility'),
+    el('p', { className: 'op-hint' }, 'Players can also switch these on the title screen.'),
+    el('label', { className: 'op-check', htmlFor: 'op-color-safe' }, colorSafe, el('span', {}, 'Colour-blind mode (orange and white instead of red and green)')),
+    el('label', { className: 'op-row', htmlFor: 'op-motion' }, el('span', {}, 'Motion: screen shake, particles, pulsing'), motionSel),
     el('h3', {}, 'Scorecards'),
     el('label', { className: 'op-check', htmlFor: 'op-card-qr' }, cardQR, el('span', {}, 'Show a QR code after each run so players can save a scorecard on their phone')),
     el('label', { className: 'op-row', htmlFor: 'op-card-base' }, el('span', {}, 'Scorecard site (leave empty for the public Sky Gauntlet site)'), cardBase),

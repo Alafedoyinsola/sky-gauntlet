@@ -5,6 +5,7 @@ import {
   STAGE_MS, clamp, lerp, peekPoints, PEEK_MISS, trackPoints, trackMultiplier,
   LAST_HIT_ZONE, lastHitGrade, lastHitPoints,
 } from './score.js';
+import { P, motion } from './a11y.js';
 
 export const W = 1600;
 export const H = 900;
@@ -26,6 +27,7 @@ export function updateFx(fx, dt) {
 // Particles are visual only, so they use Math.random and never touch scoring.
 const MAX_PARTS = 240;
 export function burst(parts, x, y, color, { n = 14, speed = 0.45, ring = true, size = 3 } = {}) {
+  if (motion.reduced) { n = Math.ceil(n / 3); speed *= 0.5; ring = false; }
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, v = speed * (0.35 + Math.random() * 0.9);
     parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, age: 0, life: 320 + Math.random() * 280, color, size: size * (0.6 + Math.random() * 0.8) });
@@ -98,15 +100,15 @@ export function createPeek(rng = Math.random, tune = STANDARD_TUNE) {
       const reaction = s.t - tg.born;
       const pts = peekPoints(reaction, tg.windowMs);
       s.score += pts; s.hits++; s.reactions.push(reaction);
-      fxText(s.fx, tg.x, tg.y - 30, `+${pts}  ${Math.round(reaction)}ms`, '#7cf2c4');
-      burst(s.parts, tg.x, tg.y, pts >= 200 ? '#ffd166' : '#7cf2c4', { n: 18, speed: 0.55 });
+      fxText(s.fx, tg.x, tg.y - 30, `+${pts}  ${Math.round(reaction)}ms`, P.good);
+      burst(s.parts, tg.x, tg.y, pts >= 200 ? P.best : P.good, { n: 18, speed: 0.55 });
       s.target = null;
       s.nextAt = s.t + rnd(rng, 200, 480);
       return 'hit';
     }
     s.score = Math.max(0, s.score + PEEK_MISS); s.misses++;
-    fxText(s.fx, x, y, `${PEEK_MISS}`, '#ff6b7a');
-    burst(s.parts, x, y, '#ff6b7a', { n: 6, speed: 0.2, ring: false, size: 2 });
+    fxText(s.fx, x, y, `${PEEK_MISS}`, P.bad);
+    burst(s.parts, x, y, P.bad, { n: 6, speed: 0.2, ring: false, size: 2 });
     return 'miss';
   };
   s.stats = () => ({
@@ -155,9 +157,9 @@ export function createTrack(rng = Math.random, tune = STANDARD_TUNE) {
       s.streak += dt; s.onMs += dt;
       s.bestStreak = Math.max(s.bestStreak, s.streak);
       s.score += trackPoints(dt, s.streak);
-      if (s.t >= s.sparkAt) { burst(s.parts, p.x, p.y, s.streak >= 3000 ? '#ffd166' : '#7cf2c4', { n: 2, speed: 0.25, ring: false, size: 2.5 }); s.sparkAt = s.t + 60; }
+      if (s.t >= s.sparkAt) { burst(s.parts, p.x, p.y, s.streak >= 3000 ? P.best : P.good, { n: 2, speed: 0.25, ring: false, size: 2.5 }); s.sparkAt = s.t + 60; }
     } else {
-      if (s.streak > 1500) fxText(s.fx, p.x, p.y - s.r - 30, 'STREAK LOST', '#ff6b7a');
+      if (s.streak > 1500) fxText(s.fx, p.x, p.y - s.r - 30, 'STREAK LOST', P.bad);
       s.streak = 0;
     }
   };
@@ -167,23 +169,24 @@ export function createTrack(rng = Math.random, tune = STANDARD_TUNE) {
     const { x, y } = s.pos;
     for (let i = 0; i < s.trail.length; i++) {
       const tp = s.trail[i], k = i / s.trail.length;
-      g.globalAlpha = 0.25 * k; g.fillStyle = s.on ? '#7cf2c4' : '#3ab4f2';
+      g.globalAlpha = 0.25 * k; g.fillStyle = s.on ? P.good : '#3ab4f2';
       g.beginPath(); g.arc(tp.x, tp.y, s.r * (0.4 + 0.5 * k), 0, Math.PI * 2); g.fill();
     }
     g.globalAlpha = 1;
     g.save();
-    g.translate(x, y); g.rotate(s.t / 600);
-    g.strokeStyle = s.on ? '#7cf2c4' : '#3ab4f288'; g.lineWidth = 3;
+    g.translate(x, y); if (!motion.reduced) g.rotate(s.t / 600);
+    // On target: thicker brackets as well as a colour change.
+    g.strokeStyle = s.on ? P.good : '#3ab4f288'; g.lineWidth = s.on ? 7 : 3;
     for (let q = 0; q < 4; q++) { g.rotate(Math.PI / 2); g.beginPath(); g.arc(0, 0, s.r + 26, -0.35, 0.35); g.stroke(); }
     g.restore();
     g.save();
-    g.strokeStyle = s.on ? 'rgba(124,242,196,0.5)' : 'rgba(58,180,242,0.25)';
+    g.strokeStyle = s.on ? P.good + '80' : 'rgba(58,180,242,0.25)';
     g.lineWidth = 2;
     g.beginPath(); g.arc(x, y, s.r + 14, 0, Math.PI * 2); g.stroke();
     g.restore();
     drawDrone(g, x, y, s.r, 1, s.on);
     if (s.streak > 0) {
-      g.fillStyle = '#7cf2c4'; g.font = '600 22px ui-monospace, Consolas, monospace'; g.textAlign = 'center';
+      g.fillStyle = P.good; g.font = '600 22px ui-monospace, Consolas, monospace'; g.textAlign = 'center';
       g.fillText(`x${trackMultiplier(s.streak).toFixed(2)}`, x, y - s.r - 24);
     }
   };
@@ -195,7 +198,7 @@ const LANES = [{ x: 380, y: 470 }, { x: 800, y: 420 }, { x: 1220, y: 470 }];
 
 export function createLastHit(rng = Math.random, tune = STANDARD_TUNE) {
   const s = {
-    kind: 'lasthit', title: 'LAST HIT', hint: 'Click each crystal when its health is in the red zone. Not before!',
+    kind: 'lasthit', title: 'LAST HIT', hint: 'Click each crystal when its health bar turns striped. Not before!',
     t: 0, score: 0, parts: [], perfect: 0, good: 0, early: 0, missed: 0, fx: [], zone: LAST_HIT_ZONE,
     units: LANES.map((l, i) => ({ ...l, hp: 0, alive: false, respawnAt: 300 + i * 450, rate: 0, nextChunk: 0, lockUntil: 0, flash: 0 })),
   };
@@ -230,13 +233,13 @@ export function createLastHit(rng = Math.random, tune = STANDARD_TUNE) {
     const pts = lastHitPoints(grade);
     if (grade === 'early') {
       s.early++; s.score = Math.max(0, s.score + pts); u.lockUntil = s.t + 350; u.flash = 350;
-      fxText(s.fx, u.x, u.y - 70, 'EARLY', '#ff6b7a');
-      burst(s.parts, x, y, '#ff6b7a', { n: 5, speed: 0.2, ring: false, size: 2 });
+      fxText(s.fx, u.x, u.y - 70, 'EARLY', P.bad);
+      burst(s.parts, x, y, P.bad, { n: 5, speed: 0.2, ring: false, size: 2 });
       return 'early';
     }
     s[grade]++; s.score += pts; u.alive = false; u.respawnAt = s.t + rnd(rng, 250, 600);
-    fxText(s.fx, u.x, u.y - 70, `${grade === 'perfect' ? 'PERFECT' : 'GOOD'} +${pts}`, grade === 'perfect' ? '#ffd166' : '#7cf2c4');
-    burst(s.parts, u.x, u.y - 10, grade === 'perfect' ? '#ffd166' : '#9fd8ff', { n: grade === 'perfect' ? 26 : 16, speed: 0.6, size: 4 });
+    fxText(s.fx, u.x, u.y - 70, `${grade === 'perfect' ? 'PERFECT' : 'GOOD'} +${pts}`, grade === 'perfect' ? P.best : P.good);
+    burst(s.parts, u.x, u.y - 10, grade === 'perfect' ? P.best : '#9fd8ff', { n: grade === 'perfect' ? 26 : 16, speed: 0.6, size: 4 });
     return grade;
   };
   s.stats = () => ({ score: s.score, perfect: s.perfect, good: s.good, early: s.early, missed: s.missed });
@@ -244,18 +247,19 @@ export function createLastHit(rng = Math.random, tune = STANDARD_TUNE) {
     for (const u of s.units) {
       if (!u.alive) continue;
       const inZone = u.hp <= s.zone;
-      const bob = Math.sin((s.t + u.x) / 300) * 5;
+      const bob = motion.reduced ? 0 : Math.sin((s.t + u.x) / 300) * 5;
       if (inZone) {
-        g.save(); g.globalAlpha = 0.35 + 0.25 * Math.sin(s.t / 60);
-        g.fillStyle = '#ff6b7a'; g.beginPath(); g.arc(u.x, u.y - 8 + bob, 82, 0, Math.PI * 2); g.fill(); g.restore();
+        g.save(); g.globalAlpha = motion.reduced ? 0.45 : 0.35 + 0.25 * Math.sin(s.t / 60);
+        g.fillStyle = P.bad; g.beginPath(); g.arc(u.x, u.y - 8 + bob, 82, 0, Math.PI * 2); g.fill(); g.restore();
       }
       drawCrystal(g, u.x, u.y + bob, u.flash > 0, inZone);
       const bw = 180, bh = 20, bx = u.x - bw / 2, by = u.y - 110;
       g.fillStyle = '#1b2540'; g.fillRect(bx, by, bw, bh);
-      g.fillStyle = 'rgba(255,107,122,0.35)'; g.fillRect(bx, by, bw * s.zone, bh);
-      g.fillStyle = u.hp <= s.zone ? '#ff6b7a' : '#3ab4f2'; g.fillRect(bx, by, bw * clamp(u.hp, 0, 1), bh);
+      g.fillStyle = P.bad + '59'; g.fillRect(bx, by, bw * s.zone, bh);
+      g.fillStyle = inZone ? P.bad : '#3ab4f2'; g.fillRect(bx, by, bw * clamp(u.hp, 0, 1), bh);
+      if (inZone) stripes(g, bx, by, bw * clamp(u.hp, 0, 1), bh); // a shape cue, not just colour
       g.strokeStyle = '#ffffff55'; g.lineWidth = 1; g.strokeRect(bx, by, bw, bh);
-      g.strokeStyle = '#ff6b7a'; g.lineWidth = 2;
+      g.strokeStyle = P.bad; g.lineWidth = 2;
       g.beginPath(); g.moveTo(bx + bw * s.zone, by - 4); g.lineTo(bx + bw * s.zone, by + bh + 4); g.stroke();
     }
   };
@@ -268,16 +272,16 @@ export const STAGES = [createPeek, createTrack, createLastHit];
 export function drawDrone(g, x, y, r, life = 1, lit = false) {
   g.save();
   g.translate(x, y);
-  g.fillStyle = lit ? '#1f6f5a' : '#13304d';
-  g.strokeStyle = lit ? '#7cf2c4' : '#3ab4f2';
+  g.fillStyle = lit ? P.goodDark : '#13304d';
+  g.strokeStyle = lit ? P.good : '#3ab4f2';
   g.lineWidth = 4;
   g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill(); g.stroke();
   g.lineWidth = 3;
   g.beginPath(); g.arc(0, 0, r * 0.55, 0, Math.PI * 2); g.stroke();
-  g.fillStyle = lit ? '#7cf2c4' : '#ffffff';
+  g.fillStyle = lit ? P.good : '#ffffff';
   g.beginPath(); g.arc(0, 0, r * 0.18, 0, Math.PI * 2); g.fill();
   if (life < 1) {
-    g.strokeStyle = '#ffd166'; g.lineWidth = 5;
+    g.strokeStyle = P.best; g.lineWidth = 5;
     g.beginPath(); g.arc(0, 0, r + 9, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * clamp(life, 0, 1)); g.stroke();
   }
   g.restore();
@@ -296,14 +300,22 @@ function drawCover(g, c) {
 function drawCrystal(g, x, y, flash, hot = false) {
   g.save();
   g.translate(x, y);
-  g.fillStyle = flash ? '#5a2330' : '#1d2f52';
-  g.strokeStyle = flash || hot ? '#ff6b7a' : '#9fd8ff';
+  g.fillStyle = flash ? P.badDark : '#1d2f52';
+  g.strokeStyle = flash || hot ? P.bad : '#9fd8ff';
   g.lineWidth = hot ? 5 : 3;
   g.beginPath();
   g.moveTo(0, -70); g.lineTo(42, -20); g.lineTo(28, 50); g.lineTo(-28, 50); g.lineTo(-42, -20); g.closePath();
   g.fill(); g.stroke();
   g.beginPath(); g.moveTo(0, -70); g.lineTo(0, 50); g.moveTo(-42, -20); g.lineTo(42, -20);
-  g.strokeStyle = flash ? '#ff6b7a66' : '#9fd8ff55'; g.stroke();
+  g.strokeStyle = flash ? P.bad + '66' : '#9fd8ff55'; g.stroke();
+  g.restore();
+}
+
+function stripes(g, x, y, w, h) {
+  g.save();
+  g.beginPath(); g.rect(x, y, w, h); g.clip();
+  g.strokeStyle = '#061223'; g.lineWidth = 4;
+  for (let i = -h; i < w; i += 12) { g.beginPath(); g.moveTo(x + i, y + h); g.lineTo(x + i + h, y); g.stroke(); }
   g.restore();
 }
 

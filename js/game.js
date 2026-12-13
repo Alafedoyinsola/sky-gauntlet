@@ -9,6 +9,7 @@ import { createStore } from './store.js';
 import { loadSettings, saveSettings, boardKey, tuneFor, DIFFICULTY, BUS } from './settings.js';
 import { createOperatorPanel } from './operator.js';
 import { createGamepads, PAD } from './gamepad.js';
+import { P, motion, applyA11y, wantsReducedMotion } from './a11y.js';
 import { createBot } from './bot.js';
 import { unlockAudio, sfx, setMuted, isMuted } from './audio.js';
 
@@ -19,6 +20,8 @@ const COUNTDOWN_MS = 2600;
 const SAVED_MS = 7000;
 const SAVED_CARD_MS = 20000; // longer, so there is time to scan the code
 
+// Colours. good/bad/best (mint/red/gold) follow the colour-blind setting; see a11y.js.
+const C = { bg: '#0b1222', panel: '#111b31', line: '#22304f', sky: '#3ab4f2', mint: '#7cf2c4', gold: '#ffd166', red: '#ff6b7a', text: '#e8f1ff', dim: '#8a97b4' };
 let settings = loadSettings(localStorage);
 let store, tune;
 function applySettings(s) {
@@ -26,13 +29,20 @@ function applySettings(s) {
   store = createStore(localStorage, { key: boardKey(settings.difficulty, SOAK) });
   tune = tuneFor(settings.difficulty);
   setMuted(!settings.sound);
+  applyA11y({ colorSafe: settings.colorSafe, reduced: wantsReducedMotion(settings.motion, prefersReduced.matches) });
+  C.mint = P.good; C.red = P.bad; C.gold = P.best;
 }
+const prefersReduced = matchMedia('(prefers-reduced-motion: reduce)');
+prefersReduced.addEventListener?.('change', () => applySettings(settings));
 applySettings(settings);
 const idlePlayMs = () => settings.idlePlaySec * 1000;
 const idleResultsMs = () => settings.idleResultsSec * 1000;
 let bc = null;
 try { bc = new BroadcastChannel(BUS); } catch { /* old browser: the board falls back to the storage event */ }
 const makeStage = (i) => STAGES[i](Math.random, tune);
+// Screen readers hear what changes on the canvas.
+const announcer = document.getElementById('announce');
+const announce = (msg) => { if (announcer && !SOAK) announcer.textContent = msg; };
 
 const canvas = document.getElementById('game');
 const g = canvas.getContext('2d');
@@ -40,7 +50,6 @@ let scale = 1;
 
 const FONT = '"Segoe UI", system-ui, -apple-system, sans-serif';
 const MONO = 'ui-monospace, Consolas, "Cascadia Mono", monospace';
-const C = { bg: '#0b1222', panel: '#111b31', line: '#22304f', sky: '#3ab4f2', mint: '#7cf2c4', gold: '#ffd166', red: '#ff6b7a', text: '#e8f1ff', dim: '#8a97b4' };
 
 // ---------------- state ----------------
 const input = { x: W / 2, y: H / 2 };
@@ -71,6 +80,7 @@ function startRun() {
 function startStage() {
   state.name = 'play';
   state.stage = makeStage(state.index);
+  announce(`Stage ${state.index + 1} of 3: ${INFO[state.index].title}. ${INFO[state.index].hint.replace(/[.!]+$/, '')}.`);
   state.bot && state.bot.reset();
   sfx.go();
 }
@@ -82,6 +92,7 @@ function finishStage() {
     const sum = summarise(state.results);
     state = { name: 'results', t: 0, results: state.results, sum, tag: ['A', 'A', 'A'], cursor: 0, rankIfSaved: store.wouldRank(sum.total), profile: skillProfile(sum.parts, store.today(1000)) };
     sfx.end();
+    announce(`Run complete. ${sum.total} points, ${tierFor(sum.total).name}. Today you would place number ${state.rankIfSaved}. Enter a three-letter tag and save.`);
   }
 }
 function saveTag() {
@@ -94,6 +105,7 @@ function saveTag() {
   let qr = null;
   if (settings.cardQR && !SOAK) { try { qr = encodeQR(link); } catch { /* too long: show the button only */ } }
   state = { name: 'saved', t: 0, res, sum: state.sum, top: store.today(8), link, qr };
+  announce(`Saved as ${name}. Number ${res.dailyRank} today.${qr ? ' Scan the code on screen for your scorecard.' : ''}`);
   sfx.perfect();
 }
 
@@ -131,7 +143,7 @@ function press(x, y) {
   if (state.name === 'play') {
     const r = state.stage.click(x, y);
     flash = { x, y, at: performance.now() };
-    shake = Math.max(shake, { hit: 5, perfect: 7, good: 3, early: 2, miss: 1.5 }[r] || 0);
+    if (!motion.reduced) shake = Math.max(shake, { hit: 5, perfect: 7, good: 3, early: 2, miss: 1.5 }[r] || 0);
     const map = { hit: 'hit', miss: 'miss', perfect: 'perfect', good: 'good', early: 'early' };
     if (map[r]) sfx[map[r]]();
   }
@@ -154,6 +166,17 @@ for (const ev of ['contextmenu', 'selectstart', 'dragstart']) addEventListener(e
 function cardBase() {
   if (settings.cardBase) return settings.cardBase;
   return location.protocol === 'https:' ? location.href.split(/[?#]/)[0] : PUBLIC_BASE;
+}
+// Player-facing accessibility toggles, top right of the title screen. They stick
+// until changed, so the next player keeps a setting that suits everyone anyway.
+function a11yButtons() {
+  const big = coarse.matches, w = big ? 400 : 330, h = big ? 64 : 50, size = big ? 24 : 19, x = W - w - 40;
+  button('cb', x, 24, w, h, `Colour-blind mode: ${settings.colorSafe ? 'On' : 'Off'}`, () => setA11y({ colorSafe: !settings.colorSafe }), { size });
+  button('rm', x, 24 + h + 12, w, h, `Reduce motion: ${motion.reduced ? 'On' : 'Off'}`, () => setA11y({ motion: motion.reduced ? 'full' : 'reduced' }), { size });
+}
+function setA11y(change) {
+  applySettings(saveSettings(localStorage, { ...settings, ...change }));
+  announce(`Colour-blind mode ${settings.colorSafe ? 'on' : 'off'}. Reduce motion ${motion.reduced ? 'on' : 'off'}.`);
 }
 function toggleMute() {
   settings = saveSettings(localStorage, { ...settings, sound: !settings.sound });
@@ -265,7 +288,7 @@ function arena() {
   roundRect(g, ARENA.x, ARENA.y, ARENA.w, ARENA.h, 18);
   g.fillStyle = '#0e1730'; g.fill();
   g.strokeStyle = C.line; g.lineWidth = 2; g.stroke();
-  const now = performance.now() / 1000;
+  const now = motion.reduced ? 0 : performance.now() / 1000;
   g.fillStyle = '#9fd8ff';
   for (const d of DUST) {
     const x = ARENA.x + ((d.x + now * d.v) % 1) * ARENA.w;
@@ -329,11 +352,12 @@ function draw() {
     arena();
     demo.stage.draw(g); drawParts(g, demo.stage.parts); fx(demo.stage.fx); crosshair(demo.bot.x, demo.bot.y, C.mint);
     g.fillStyle = '#0b1222b8'; g.fillRect(0, 0, W, H);
+    a11yButtons();
     if (settings.eventName) text(`LIVE AT ${settings.eventName.toUpperCase()}`, W / 2, 150, { size: 30, weight: 800, color: C.mint, align: 'center' });
     text('SKY GAUNTLET', W / 2, 250, { size: 110, weight: 900, color: C.text, align: 'center' });
     text('PEEK  ·  TRACK  ·  LAST HIT', W / 2, 315, { size: 34, weight: 700, color: C.sky, align: 'center' });
     text('Three reflex tests. 60 seconds. One score.', W / 2, 368, { size: 26, weight: 500, color: C.dim, align: 'center' });
-    g.globalAlpha = 0.6 + 0.4 * Math.sin(state.t / 260); // pulse
+    g.globalAlpha = motion.reduced ? 1 : 0.6 + 0.4 * Math.sin(state.t / 260); // pulse
     text(pads.connected ? `PRESS START OR ${TAP()} TO PLAY` : `${TAP()} ANYWHERE TO PLAY`, W / 2, 470, { size: 48, weight: 900, color: C.gold, align: 'center' });
     g.globalAlpha = 1;
     leaderboardPanel(W / 2 - 300, 530, 600, store.today(5), "TODAY'S TOP 5");

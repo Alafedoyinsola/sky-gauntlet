@@ -1,4 +1,5 @@
 * { box-sizing: border-box; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 html, body { margin: 0; height: 100%; background: #0b1222; color: #e8f1ff; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
 body.game { display: grid; place-items: center; overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none;
   height: 100vh; height: 100dvh; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
@@ -57,7 +58,7 @@ body.board { padding: 4vh 5vw; display: grid; grid-template-rows: auto 1fr auto;
 /*noinspection CssUnusedSymbol*/
 .op-row span, .op-card legend { color: #8a97b4; font-size: 14px; }
 /*noinspection CssUnusedSymbol*/
-.op-card input[type=text], .op-card input[type=number], .op-card input[type=url] { font: inherit; color: #e8f1ff; background: #0b1222; border: 2px solid #22304f; border-radius: 8px; padding: 8px 10px; }
+.op-card input[type=text], .op-card input[type=number], .op-card input[type=url], .op-card select { font: inherit; color: #e8f1ff; background: #0b1222; border: 2px solid #22304f; border-radius: 8px; padding: 8px 10px; }
 /*noinspection CssUnusedSymbol*/
 .op-card input:focus-visible, .op-card button:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
 /*noinspection CssUnusedSymbol*/
