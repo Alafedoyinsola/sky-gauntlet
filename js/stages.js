@@ -11,6 +11,9 @@ export const H = 900;
 export const ARENA = { x: 60, y: 150, w: W - 120, h: H - 210 };
 
 const rnd = (rng, a, b) => a + (b - a) * rng();
+
+// Difficulty multipliers. Standard is all 1s; see settings.js for the presets.
+export const STANDARD_TUNE = { peekWindow: 1, trackSpeed: 1, drain: 1 };
 const dist = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
 
 function fxText(fx, x, y, text, color) { fx.push({ x, y, text, color, age: 0 }); }
@@ -60,7 +63,7 @@ const COVERS = [
   { x: 380, y: 640, w: 230, h: 110 }, { x: 1000, y: 640, w: 240, h: 110 },
 ];
 
-export function createPeek(rng = Math.random) {
+export function createPeek(rng = Math.random, tune = STANDARD_TUNE) {
   const s = {
     kind: 'peek', title: 'PEEK', hint: 'Click targets the moment they lean out of cover',
     t: 0, score: 0, parts: [], target: null, nextAt: 700, hits: 0, misses: 0, escapes: 0, reactions: [], fx: [], covers: COVERS,
@@ -73,7 +76,7 @@ export function createPeek(rng = Math.random) {
     if (side === 0) { x = c.x - r * 0.55; y = c.y + rnd(rng, r, c.h - r); }
     else if (side === 1) { x = c.x + c.w + r * 0.55; y = c.y + rnd(rng, r, c.h - r); }
     else { x = c.x + rnd(rng, r, c.w - r); y = c.y - r * 0.55; }
-    const windowMs = lerp(1150, 560, s.t / STAGE_MS);
+    const windowMs = lerp(1150, 560, s.t / STAGE_MS) * tune.peekWindow;
     s.target = { x, y, r, born: s.t, windowMs, side };
   }
   s.update = (dt) => {
@@ -123,14 +126,14 @@ export function createPeek(rng = Math.random) {
 }
 
 // ---------- Stage 2: TRACK — keep your crosshair on a juking target ----------
-export function createTrack(rng = Math.random) {
+export function createTrack(rng = Math.random, tune = STANDARD_TUNE) {
   const s = {
     kind: 'track', title: 'TRACK', hint: 'Keep your crosshair on the target. Stay on it to build a streak',
     t: 0, score: 0, parts: [], trail: [], sparkAt: 0, onMs: 0, streak: 0, bestStreak: 0, fx: [],
     pos: { x: W / 2, y: H / 2 + 60 }, vel: { x: 300, y: 0 }, nextJuke: 0, r: 48, on: false,
   };
   function juke() {
-    const speed = lerp(240, 560, s.t / STAGE_MS);
+    const speed = lerp(240, 560, s.t / STAGE_MS) * tune.trackSpeed;
     const ang = rnd(rng, 0, Math.PI * 2);
     s.vel = { x: Math.cos(ang) * speed, y: Math.sin(ang) * speed * 0.7 };
     s.nextJuke = s.t + rnd(rng, lerp(1300, 500, s.t / STAGE_MS), lerp(1700, 900, s.t / STAGE_MS));
@@ -190,7 +193,7 @@ export function createTrack(rng = Math.random) {
 // ---------- Stage 3: LAST HIT — strike as the health bar hits the red zone ----------
 const LANES = [{ x: 380, y: 470 }, { x: 800, y: 420 }, { x: 1220, y: 470 }];
 
-export function createLastHit(rng = Math.random) {
+export function createLastHit(rng = Math.random, tune = STANDARD_TUNE) {
   const s = {
     kind: 'lasthit', title: 'LAST HIT', hint: 'Click each crystal when its health is in the red zone. Not before!',
     t: 0, score: 0, parts: [], perfect: 0, good: 0, early: 0, missed: 0, fx: [], zone: LAST_HIT_ZONE,
@@ -198,7 +201,7 @@ export function createLastHit(rng = Math.random) {
   };
   function spawn(u) {
     u.alive = true; u.hp = 1;
-    u.rate = rnd(rng, lerp(0.22, 0.38, s.t / STAGE_MS), lerp(0.32, 0.55, s.t / STAGE_MS));
+    u.rate = rnd(rng, lerp(0.22, 0.38, s.t / STAGE_MS), lerp(0.32, 0.55, s.t / STAGE_MS)) * tune.drain;
     u.nextChunk = s.t + rnd(rng, 300, 800); u.lockUntil = 0;
   }
   s.update = (dt) => {

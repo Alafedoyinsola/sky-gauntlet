@@ -15,11 +15,18 @@ Mouse only, no tutorial needed: each stage shows a one-line instruction and a 3-
 ## Booth-ready
 
 - **Attract mode**: when nobody is playing, a bot plays the stages behind the title screen.
-- **Clean reset**: if a player walks away mid-run (10 s without input) or on the score screen (25 s), the game returns to the attract screen by itself. `Esc` also resets.
+- **Clean reset**: if a player walks away mid-run (10 s without input by default) or on the score screen (25 s), the game returns to the attract screen by itself. `Esc` also resets.
 - **Local live leaderboard on a second monitor**: open `board.html` in a second window. It updates the instant a score is saved, with no network: scores live in the browser's local storage on that machine and the two windows talk over a `BroadcastChannel`. Today's top 10 plus all-time top 5; it rolls over at midnight.
 - **Kiosk touches**: custom crosshair, no right-click menu or text selection, `F` for fullscreen, `M` to mute.
+- **Operator settings** (`Ctrl+Shift+O` on the game screen, staff only):
+  - an event name shown on the title screen and the leaderboard ("LIVE AT CLOUD9 FAN FEST");
+  - difficulty: **Casual** (longer peeks, slower drone and drain, for kids and first-timers), **Standard**, or **Pro** (for a pro-player showcase). Each keeps its own leaderboard so scores never mix;
+  - idle-reset timers and sound;
+  - score export: today's scores or the all-time list as CSV, and a full JSON backup of every board plus the settings that can be restored on another machine. Clearing and restoring need a second click, never a browser pop-up, so the booth can't get stuck behind a dialog.
+  The leaderboard window follows these settings live.
+- **Controllers**: plug in an Xbox, PlayStation or other standard USB/Bluetooth pad. Left stick aims, A / Cross or RT / R2 shoots, Start begins a run and saves a tag, the d-pad picks tag letters, B skips. Touchscreens work too (tap to shoot).
 - **Staff control**: `Ctrl+Shift+X` on the leaderboard clears today's board (asks first).
-- **Tags**: 3 characters, set with on-screen arrows (mouse only) or the keyboard, with a small profanity filter.
+- **Tags**: 3 characters, set with on-screen arrows, the keyboard or a controller's d-pad, with a small profanity filter.
 - **Soak test**: `/?soak&speed=8` makes the bot play full runs back to back, saving to a separate test board, with an overlay of rounds, FPS, worst frame time, board size and heap size.
 
 ## Run it
@@ -50,6 +57,9 @@ Plain HTML, CSS and JavaScript modules with a single `<canvas>`: no engine, no b
 - `js/stages.js`: the three stages (logic and drawing)
 - `js/bot.js`: the AI player for attract mode and soak tests
 - `js/store.js`: the offline leaderboard
+- `js/settings.js`: operator settings, difficulty presets, CSV export and backups
+- `js/operator.js`: the staff settings panel
+- `js/gamepad.js`: controller input
 - `js/game.js`: the booth flow, screens and input
 - `js/board.js`: the second-screen leaderboard
 

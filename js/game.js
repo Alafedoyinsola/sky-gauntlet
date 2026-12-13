@@ -3,20 +3,33 @@
 
 import { W, H, ARENA, STAGES, roundRect, drawParts } from './stages.js';
 import { STAGE_MS, cleanTag, summarise, clamp, tierFor } from './score.js';
-import { createStore, channel } from './store.js';
+import { createStore } from './store.js';
+import { loadSettings, saveSettings, boardKey, tuneFor, DIFFICULTY, BUS } from './settings.js';
+import { createOperatorPanel } from './operator.js';
+import { createGamepads, PAD } from './gamepad.js';
 import { createBot } from './bot.js';
 import { unlockAudio, sfx, setMuted, isMuted } from './audio.js';
 
 const params = new URLSearchParams(location.search);
 const SOAK = params.has('soak');
 const SPEED = SOAK ? clamp(Number(params.get('speed')) || 1, 1, 20) : 1;
-const IDLE_PLAY_MS = 10000;
-const IDLE_RESULTS_MS = 25000;
 const COUNTDOWN_MS = 2600;
 const SAVED_MS = 7000;
 
-const store = createStore(localStorage, { key: SOAK ? 'skyg-soak:v1' : 'skyg:v1' });
-const bc = channel(store.key);
+let settings = loadSettings(localStorage);
+let store, tune;
+function applySettings(s) {
+  settings = s;
+  store = createStore(localStorage, { key: boardKey(settings.difficulty, SOAK) });
+  tune = tuneFor(settings.difficulty);
+  setMuted(!settings.sound);
+}
+applySettings(settings);
+const idlePlayMs = () => settings.idlePlaySec * 1000;
+const idleResultsMs = () => settings.idleResultsSec * 1000;
+let bc = null;
+try { bc = new BroadcastChannel(BUS); } catch { /* old browser: the board falls back to the storage event */ }
+const makeStage = (i) => STAGES[i](Math.random, tune);
 
 const canvas = document.getElementById('game');
 const g = canvas.getContext('2d');
@@ -41,7 +54,7 @@ const INFO = STAGES.map((f) => { const s = f(); return { title: s.title, hint: s
 
 function toAttract() {
   state = { name: 'attract', t: 0 };
-  demo = { bot: createBot(Math.random, 0.8), stageIndex: 0, stage: STAGES[0]() };
+  demo = { bot: createBot(Math.random, 0.8), stageIndex: 0, stage: makeStage(0) };
 }
 function startRun() {
   state = { name: 'countdown', t: 0, index: 0, results: [], bot: SOAK ? createBot(Math.random, 0.85) : null, ticked: 0 };
@@ -49,7 +62,7 @@ function startRun() {
 }
 function startStage() {
   state.name = 'play';
-  state.stage = STAGES[state.index]();
+  state.stage = makeStage(state.index);
   state.bot && state.bot.reset();
   sfx.go();
 }
@@ -66,7 +79,7 @@ function finishStage() {
 function saveTag() {
   const name = cleanTag(state.tag.join(''));
   const res = store.add({ name, score: state.sum.total, parts: state.sum.parts });
-  bc && bc.postMessage({ type: 'score', id: res.entry.id });
+  bc && bc.postMessage({ type: 'score', key: store.key, id: res.entry.id });
   state = { name: 'saved', t: 0, res, sum: state.sum, top: store.today(8) };
   sfx.perfect();
 }
@@ -103,8 +116,10 @@ function press(x, y) {
 }
 addEventListener('keydown', (e) => {
   lastInput = performance.now();
+  if (operator.isOpen) return;
+  if (e.ctrlKey && e.shiftKey && (e.key === 'O' || e.key === 'o')) { e.preventDefault(); operator.open(); return; }
   if (e.key === 'Escape') { toAttract(); return; }
-  if (e.key === 'm' || e.key === 'M') { if (state.name !== 'results') { setMuted(!isMuted()); return; } }
+  if (e.key === 'm' || e.key === 'M') { if (state.name !== 'results') { toggleMute(); return; } }
   if ((e.key === 'f' || e.key === 'F') && state.name !== 'results') { toggleFullscreen(); return; }
   if (state.name === 'results') {
     if (/^[a-z0-9]$/i.test(e.key)) { state.tag[state.cursor] = e.key.toUpperCase(); state.cursor = Math.min(2, state.cursor + 1); sfx.ui(); }
@@ -113,9 +128,46 @@ addEventListener('keydown', (e) => {
   } else if ((e.key === ' ' || e.key === 'Enter') && (state.name === 'attract' || (state.name === 'saved' && state.t > 1200))) startRun();
 });
 for (const ev of ['contextmenu', 'selectstart', 'dragstart']) addEventListener(ev, (e) => e.preventDefault());
+function toggleMute() {
+  settings = saveSettings(localStorage, { ...settings, sound: !settings.sound });
+  setMuted(!settings.sound);
+}
 function toggleFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {});
 }
+const operator = createOperatorPanel({
+  storage: localStorage,
+  getSettings: () => settings,
+  getStore: () => store,
+  onApply: (s) => { applySettings(s); toAttract(); bc && bc.postMessage({ type: 'settings' }); },
+  onOpen: () => { toAttract(); canvas.style.cursor = 'default'; },
+  onClose: () => { canvas.style.cursor = ''; lastInput = performance.now(); },
+});
+
+// ---------------- gamepad ----------------
+const pads = createGamepads();
+function padInput(dt) {
+  const p = pads.poll(dt);
+  if (!p || operator.isOpen) return;
+  if (p.dx || p.dy) {
+    input.x = clamp(input.x + p.dx, 0, W); input.y = clamp(input.y + p.dy, 0, H);
+    lastInput = performance.now();
+  }
+  if (!p.down.size) return;
+  lastInput = performance.now();
+  unlockAudio();
+  const has = (b) => p.down.has(b);
+  if (state.name === 'results') {
+    if (has(PAD.UP)) { cycle(state.cursor, -1); sfx.ui(); }
+    if (has(PAD.DOWN)) { cycle(state.cursor, 1); sfx.ui(); }
+    if (has(PAD.LEFT)) state.cursor = Math.max(0, state.cursor - 1);
+    if (has(PAD.RIGHT)) state.cursor = Math.min(2, state.cursor + 1);
+    if (has(PAD.START)) { saveTag(); return; }
+    if (has(PAD.B)) { toAttract(); return; }
+  } else if (has(PAD.START) && (state.name === 'attract' || (state.name === 'saved' && state.t > 1200))) { startRun(); return; }
+  if (has(PAD.A) || has(PAD.RT)) press(input.x, input.y);
+}
+
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 function cycle(i, d) {
   const k = GLYPHS.indexOf(state.tag[i]);
@@ -125,6 +177,7 @@ function cycle(i, d) {
 
 // ---------------- update ----------------
 function update(dt) {
+  if (!SOAK) padInput(dt);
   state.t += dt;
   shake = Math.max(0, shake - dt * 0.03);
   const idle = performance.now() - lastInput;
@@ -133,13 +186,13 @@ function update(dt) {
     const act = d.bot.step(d.stage, dt);
     d.stage.update(dt, act);
     if (act.click) d.stage.click(act.x, act.y);
-    if (d.stage.t >= STAGE_MS) { d.stageIndex = (d.stageIndex + 1) % STAGES.length; d.stage = STAGES[d.stageIndex](); d.bot.reset(); }
+    if (d.stage.t >= STAGE_MS) { d.stageIndex = (d.stageIndex + 1) % STAGES.length; d.stage = makeStage(d.stageIndex); d.bot.reset(); }
     if (SOAK && state.t > 400) startRun();
   } else if (state.name === 'countdown') {
     const n = Math.ceil((COUNTDOWN_MS - state.t) / 800);
     if (n !== state.ticked && n > 0 && n <= 3) { state.ticked = n; sfx.tick(); }
     if (state.t >= COUNTDOWN_MS) startStage();
-    if (!SOAK && idle > IDLE_PLAY_MS + COUNTDOWN_MS) toAttract();
+    if (!SOAK && idle > idlePlayMs() + COUNTDOWN_MS) toAttract();
   } else if (state.name === 'play') {
     const s = state.stage;
     let pointer = input;
@@ -151,10 +204,10 @@ function update(dt) {
     if (pointer) s.update(dt, pointer);
     if (s.kind === 'peek' && s.escapes !== state.escapes) { state.escapes = s.escapes; if (s.escapes) sfx.gone(); }
     if (s.t >= STAGE_MS) finishStage();
-    else if (!SOAK && idle > IDLE_PLAY_MS) toAttract(); // the player walked away
+    else if (!SOAK && idle > idlePlayMs()) toAttract(); // the player walked away
   } else if (state.name === 'results') {
     if (SOAK && state.t > 500) { state.tag = ['B', 'O', 'T']; saveTag(); }
-    else if (!SOAK && idle > IDLE_RESULTS_MS) toAttract();
+    else if (!SOAK && idle > idleResultsMs()) toAttract();
   } else if (state.name === 'saved') {
     if (SOAK && state.t > 600) { soakStats.rounds++; toAttract(); }
     else if (state.t > SAVED_MS) toAttract();
@@ -249,17 +302,19 @@ function draw() {
     arena();
     demo.stage.draw(g); drawParts(g, demo.stage.parts); fx(demo.stage.fx); crosshair(demo.bot.x, demo.bot.y, C.mint);
     g.fillStyle = '#0b1222b8'; g.fillRect(0, 0, W, H);
+    if (settings.eventName) text(`LIVE AT ${settings.eventName.toUpperCase()}`, W / 2, 150, { size: 30, weight: 800, color: C.mint, align: 'center' });
     text('SKY GAUNTLET', W / 2, 250, { size: 110, weight: 900, color: C.text, align: 'center' });
     text('PEEK  ·  TRACK  ·  LAST HIT', W / 2, 315, { size: 34, weight: 700, color: C.sky, align: 'center' });
     text('Three reflex tests. 60 seconds. One score.', W / 2, 368, { size: 26, weight: 500, color: C.dim, align: 'center' });
     const pulse = 0.6 + 0.4 * Math.sin(state.t / 260);
     g.globalAlpha = pulse;
-    text('CLICK ANYWHERE TO PLAY', W / 2, 470, { size: 48, weight: 900, color: C.gold, align: 'center' });
+    text(pads.connected ? 'PRESS START OR CLICK TO PLAY' : 'CLICK ANYWHERE TO PLAY', W / 2, 470, { size: 48, weight: 900, color: C.gold, align: 'center' });
     g.globalAlpha = 1;
     leaderboardPanel(W / 2 - 300, 530, 600, store.today(5), "TODAY'S TOP 5");
     button('fs', W - 230, H - 70, 190, 46, 'Fullscreen (F)', toggleFullscreen, { size: 18 });
     button('board', 40, H - 70, 290, 46, 'Open booth leaderboard', () => window.open('board.html' + (SOAK ? '?soak=1' : ''), 'skyg-board'), { size: 18 });
-    text(isMuted() ? 'Sound off (M)' : 'Sound on (M)', W / 2, H - 38, { size: 18, color: C.dim, align: 'center' });
+    const modeLabel = settings.difficulty === 'standard' ? '' : `${DIFFICULTY[settings.difficulty].label} mode  ·  `;
+    text(`${modeLabel}${isMuted() ? 'Sound off (M)' : 'Sound on (M)'}${pads.connected ? '  ·  Controller connected' : ''}`, W / 2, H - 38, { size: 18, color: C.dim, align: 'center' });
   } else if (state.name === 'countdown') {
     hud(state.index, null, runScore());
     arena();
@@ -341,7 +396,7 @@ function drawResults() {
   const px = 920, py = 150, pw = 560;
   roundRect(g, px, py, pw, 600, 20); g.fillStyle = C.panel; g.fill(); g.strokeStyle = C.line; g.lineWidth = 2; g.stroke();
   text('ENTER YOUR TAG', px + pw / 2, py + 70, { size: 34, weight: 800, color: C.text, align: 'center' });
-  text('Click the arrows, or type', px + pw / 2, py + 110, { size: 20, color: C.dim, align: 'center' });
+  text(pads.connected ? 'D-pad to pick letters, Start to save' : 'Click the arrows, or type', px + pw / 2, py + 110, { size: 20, color: C.dim, align: 'center' });
   for (let i = 0; i < 3; i++) {
     const cx = px + 110 + i * 170, cy = py + 270;
     button(`up${i}`, cx - 55, cy - 150, 110, 56, '▲', () => cycle(i, -1), { size: 26 });
@@ -398,4 +453,4 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__game = { get state() { return state; }, store };
+window.__game = { get state() { return state; }, get store() { return store; }, get settings() { return settings; }, operator };

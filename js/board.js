@@ -2,12 +2,24 @@
 // score, with no network: same-machine BroadcastChannel plus the storage event.
 // Staff controls: Ctrl+Shift+X clears today's board (asks first). F toggles fullscreen.
 
-import { createStore, channel } from './store.js';
+import { createStore } from './store.js';
+import { loadSettings, boardKey, DIFFICULTY, SETTINGS_KEY, BUS } from './settings.js';
 
 const SOAK = new URLSearchParams(location.search).has('soak');
-const store = createStore(localStorage, { key: SOAK ? 'skyg-soak:v1' : 'skyg:v1' });
-const bc = channel(store.key);
+let settings, store;
 let lastIds = new Set();
+// Follows the operator panel: event name, and which difficulty's board to show.
+function loadAll() {
+  settings = loadSettings(localStorage);
+  store = createStore(localStorage, { key: boardKey(settings.difficulty, SOAK) });
+  document.getElementById('event').textContent = settings.eventName ? `LIVE AT ${settings.eventName.toUpperCase()}` : '';
+  const mode = settings.difficulty === 'standard' ? '' : ` · ${DIFFICULTY[settings.difficulty].label.toUpperCase()}`;
+  document.getElementById('today-title').textContent = `TODAY'S TOP 10${mode}`;
+  document.getElementById('all-title').textContent = `ALL-TIME TOP 5${mode}`;
+  lastIds = new Set();
+}
+let bc = null;
+try { bc = new BroadcastChannel(BUS); } catch { /* fall back to the storage event */ }
 
 function row(e, i, fresh) {
   const li = document.createElement('li');
@@ -29,8 +41,8 @@ function render() {
   fill(document.getElementById('all'), all, fresh);
 }
 
-bc && bc.addEventListener('message', render);
-addEventListener('storage', (e) => { if (e.key === store.key) render(); });
+bc && bc.addEventListener('message', (e) => { if (e.data?.type === 'settings') loadAll(); render(); });
+addEventListener('storage', (e) => { if (e.key === SETTINGS_KEY) { loadAll(); render(); } else if (e.key === store.key) render(); });
 addEventListener('keydown', (e) => {
   if (e.ctrlKey && e.shiftKey && (e.key === 'X' || e.key === 'x')) {
     if (confirm("Clear today's leaderboard? This can't be undone.")) { store.clearToday(); render(); }
@@ -44,4 +56,5 @@ setInterval(() => { clock.textContent = new Date().toLocaleTimeString([], { hour
 // A slow refresh also rolls the board over at midnight.
 setInterval(render, 30000);
 clock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+loadAll();
 render();

@@ -47,7 +47,3 @@ export function createStore(storage, { key = 'skyg:v1', now = () => new Date() }
     size() { return (storage.getItem(key) || '').length; },
   };
 }
-
-export function channel(key) {
-  try { return new BroadcastChannel(key); } catch { return null; }
-}
