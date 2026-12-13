@@ -44,7 +44,44 @@ What the inspection caught, and what we did about it:
 
 The remaining 2 weak warnings and 22 typos were reported before WebStorm had reloaded the new dictionary and library files from disk.
 
-### 4. Junie
+### 4. Coverage and profiling pass (13 December 2026)
+
+Two shared run configurations, **Coverage (npm run coverage)** and **Profile soak test (npm run profile)**, were added in `.idea/runConfigurations/` and run from WebStorm's Run menu (screenshots: `docs/evidence/webstorm-coverage-*.jpg`, `webstorm-profile-soak.jpg`). WebStorm's own "Run with Coverage" and "Run with Profiler" are greyed out for npm-script configurations, so both use Node's built-in tools through the scripts; WebStorm runs them and shows the output.
+
+**Coverage.** Lines covered went from 81% to 100% across the modules the tests load:
+
+| File | Lines before | Lines after |
+|---|---|---|
+| `stages.js` | 66.6% | 100% |
+| `card.js` | 58.5% | 100% |
+| `gamepad.js` | 45.7% | 100% |
+| `qr.js` | 96.1% | 100% |
+| all files | 81.1% | 100% (branches 94.6%, functions 98.7%) |
+
+The gaps were the drawing code and controller polling. Six tests were added in `test/draw.test.js` (24 to 30 tests):
+- Every stage is drawn every frame of full bot runs against a fake canvas that **throws on NaN or Infinity**, because a real canvas silently draws nothing for those.
+- Colour-blind mode really changes the colours drawn, the strike zone always gets stripes, and reduced motion really stops the Track brackets spinning.
+- Scorecards draw with and without today's field to compare against; QR codes draw one square per dark module.
+- Controllers: a held button fires once, two pads add up, an analogue trigger past halfway counts, and unplugging stops input.
+
+To check the tests are not just running lines, five bugs were planted one at a time (a NaN radius, missing stripes, a hard-coded red, spinning under reduced motion, repeating held buttons). Each one failed a test, and the code was restored.
+
+Not covered: `game.js`, `operator.js`, `board.js`, `audio.js` and `cardpage.js` need a browser page, so they are checked in the browser instead (see the frame-rate check below and the earlier in-browser checks).
+
+**Profiling: game logic.** A CPU profile of the 500-run soak simulates 1,875,000 frames in about 2.1 s: roughly 1 µs of game logic per frame, against a 16.7 ms budget at 60 fps. The biggest cost is the bot, which only drives the demo and tests.
+
+**Profiling: the QR encoder (a real fix).** Timing the save step showed that building one scorecard QR code took **92 ms** (128 ms the first time) on this machine, enough to freeze the screen for several frames every time a player saved. The profile put 83% of that in one line of the mask-scoring code, which built an 11-character string for every grid position (about 33,000 throwaway strings per code). It now uses an 11-bit number sliding along each row. Before the change, the encoder's output for 400 different links was saved; afterwards all 400 were **identical**, and one code takes **4.9 ms** (23 ms the first time): 19 times faster.
+
+**Profiling: real frame rate.** `media/perf.mjs` runs the game's soak mode in Edge for 90 seconds, once at normal speed and once with the CPU slowed 4x through DevTools, standing in for a cheap booth laptop. The test machine has an Intel HD 4000 (integrated graphics from 2012) and a 40 Hz display.
+
+| CPU | Average fps | Frame time (median / 99th percentile) | Game code per frame (median / 99th percentile) | Frames over 50 ms |
+|---|---|---|---|---|
+| normal | 39.8 | 25.1 / 25.3 ms | 0.9 / 3.8 ms | 1 |
+| 4x slower | 39.4 | 25.1 / 25.3 ms | 0.9 / 14.3 ms | 6 |
+
+The game drew every frame the display could show, even with the CPU slowed 4x. The few long frames all fell on the first time a screen appeared (boot, first countdown, first results, first save), as the browser compiled code and loaded fonts and audio for it. Six more rounds at 4x game speed had no frame over 20 ms, so it needs no fix: attract mode warms everything up before the first player arrives. (A first attempt measured a flat 25 ms and exactly 1 s frames at 4x; that turned out to be Windows throttling a browser window it thought was covered, so those runs use flags that turn it off.)
+
+### 5. Junie
 
 Setup:
 - Junie reads the project rules in [`.junie/guidelines.md`](../.junie/guidelines.md): the stack (no frameworks, no build step), where each part of the game lives, and the booth rules every change must keep (tests pass, settings validated, no blocking dialogs, accessible colours, offline only). The file is committed so anyone using Junie on this repo gets the same rules.

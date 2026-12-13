@@ -54,7 +54,14 @@ It is a plain static site, so any static host works too.
 npm test
 ```
 
-Covers scoring, tag cleaning, the leaderboard store (ranking, daily rollover, size limits, corrupt data) and the stages, plus a headless soak that plays 500 full bot runs and checks that effects and storage stay bounded.
+Covers scoring, tag cleaning, the leaderboard store (ranking, daily rollover, size limits, corrupt data) and the stages, plus a headless soak that plays 500 full bot runs and checks that effects and storage stay bounded. The drawing code runs against a fake canvas that rejects bad numbers (a real canvas silently draws nothing), and controller input against a fake Gamepad API.
+
+```
+npm run coverage   # tests plus a line/branch/function coverage table
+npm run profile    # CPU profile of the 500-run soak, saved in profiles/ (open it in Edge or Chrome DevTools > Performance)
+```
+
+Both also exist as shared WebStorm run configurations. `media/perf.mjs` measures the real frame rate in a browser window, at normal speed and with the CPU slowed 4x.
 
 ## How it's built
 

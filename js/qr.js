@@ -138,9 +138,11 @@ function penalty(m) {
         if (run >= 5) p += run - 2;
         run = 1;
       }
-      for (let b = 0; b + 11 <= n; b++) {
-        const s = Array.from({ length: 11 }, (_, k) => (get(a, b + k) ? 1 : 0)).join('');
-        if (s === '10111010000' || s === '00001011101') p += 40;
+      // Finder-like 1:1:3:1:1 patterns, read as an 11-bit window sliding along the line.
+      // (Building an 11-character string per position made this 80% of the encode time.)
+      for (let b = 0, bits = 0; b < n; b++) {
+        bits = ((bits << 1) | (get(a, b) ? 1 : 0)) & 0x7ff;
+        if (b >= 10 && (bits === 0b10111010000 || bits === 0b00001011101)) p += 40;
       }
     }
   };

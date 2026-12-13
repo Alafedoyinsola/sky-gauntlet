@@ -19,3 +19,6 @@ media/*.mp4
 media/frames/
 media/scenes.json
 media/captions.srt
+
+# CPU profiles from npm run profile (open them in Edge/Chrome DevTools > Performance)
+profiles/
