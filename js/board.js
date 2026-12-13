@@ -43,10 +43,22 @@ function render() {
 
 bc && bc.addEventListener('message', (e) => { if (e.data?.type === 'settings') loadAll(); render(); });
 addEventListener('storage', (e) => { if (e.key === SETTINGS_KEY) { loadAll(); render(); } else if (e.key === store.key) render(); });
-addEventListener('keydown', (e) => {
-  if (e.ctrlKey && e.shiftKey && (e.key === 'X' || e.key === 'x')) {
-    if (confirm("Clear today's leaderboard? This can't be undone.")) { store.clearToday(); render(); }
+// Staff clear today's board with Ctrl+Shift+X pressed twice within 4 seconds.
+// No browser confirm(): a dialog left open would freeze an unattended booth screen.
+const foot = document.querySelector('footer');
+let clearTimer = null, footSaved = '';
+function armClear() {
+  if (clearTimer) {
+    clearTimeout(clearTimer); clearTimer = null; foot.innerHTML = footSaved;
+    store.clearToday(); render();
+    return;
   }
+  footSaved = foot.innerHTML;
+  foot.textContent = "Press Ctrl+Shift+X again within 4 seconds to clear today's leaderboard. This can't be undone.";
+  clearTimer = setTimeout(() => { clearTimer = null; foot.innerHTML = footSaved; }, 4000);
+}
+addEventListener('keydown', (e) => {
+  if (e.ctrlKey && e.shiftKey && (e.key === 'X' || e.key === 'x')) armClear();
   if (e.key === 'f' || e.key === 'F') {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen?.().catch(() => {});
   }

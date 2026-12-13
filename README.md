@@ -32,7 +32,7 @@ Mouse, touch or controller, no tutorial needed: each stage shows a one-line inst
   - Screen readers hear each stage's instructions, the final score and tier, and where the score placed, through a live region.
 - **Phones and tablets**: the game fills the screen around notches and rounded corners. Held upright, a phone shows "Turn your phone sideways to play" and pauses the run. The first tap goes fullscreen and asks to stay in landscape where the browser allows it (Android Chrome); iPhone Safari keeps the browser bar, and the game still fits. Touch screens get "TAP" wording, bigger tag arrows (or tap a letter to step it forward), and no crosshair on menus. The leaderboard and operator panel stack on narrow screens.
 - **Controllers**: plug in an Xbox, PlayStation or other standard USB/Bluetooth pad. Left stick aims, A / Cross or RT / R2 shoots, Start begins a run and saves a tag, the d-pad picks tag letters, B skips. Touchscreens work too (tap to shoot).
-- **Staff control**: `Ctrl+Shift+X` on the leaderboard clears today's board (asks first).
+- **Staff control**: pressing `Ctrl+Shift+X` twice within 4 seconds on the leaderboard clears today's board (the first press shows a warning; no pop-up that could freeze the screen).
 - **Tags**: 3 characters, set with on-screen arrows, the keyboard or a controller's d-pad, with a small profanity filter.
 - **Soak test**: `/?soak&speed=8` has the bot run complete games back to back, saving to a separate test board, with an overlay of rounds, FPS, worst frame time, board size and heap size.
 

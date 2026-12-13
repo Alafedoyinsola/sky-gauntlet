@@ -8,7 +8,7 @@ Screenshots referenced here live in `docs/evidence/`.
 
 - **WebStorm 2026.3.1**: the IDE for the whole project.
 - **Claude Code plugin for JetBrains**: the AI coding agent working inside WebStorm's project.
-- **Junie**: planned, once the hackathon's JetBrains All Products Pack is redeemed.
+- **Junie**: JetBrains' AI coding agent, set up with project rules in `.junie/guidelines.md`; tasks are logged below once the All Products Pack is active.
 
 ## Log
 
@@ -45,7 +45,22 @@ What the inspection caught, and what we did about it:
 The remaining 2 weak warnings and 22 typos were reported before WebStorm had reloaded the new dictionary and library files from disk.
 
 ### 4. Junie
-- _Pending the All Products Pack._
+
+Setup:
+- Junie reads the project rules in [`.junie/guidelines.md`](../.junie/guidelines.md): the stack (no frameworks, no build step), where each part of the game lives, and the booth rules every change must keep (tests pass, settings validated, no blocking dialogs, accessible colours, offline only). The file is committed so anyone using Junie on this repo gets the same rules.
+- _Licence activated: (date)._
+
+Tasks, one entry each, kept as the work happens. Screenshots go in `docs/evidence/`.
+
+<!-- Copy this block for each Junie task.
+#### (date): (task in a few words)
+- **Asked:** the prompt, word for word.
+- **Junie's plan:** the steps it proposed (screenshot: `docs/evidence/junie-(n)-plan.png`).
+- **What it changed:** files and a one-line summary each.
+- **What I changed or rejected:** and why.
+- **Tests:** `npm test` result after the task.
+- **Commit:** (hash)
+-->
 
 ## Features built so far (for context)
 
