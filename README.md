@@ -1,5 +1,7 @@
 # Sky Gauntlet
 
+**Play it:** <https://alafedoyinsola.github.io/sky-gauntlet/> · booth leaderboard: <https://alafedoyinsola.github.io/sky-gauntlet/board.html>
+
 A 60-second reflex gauntlet built for esports event booths. One run is three 20-second stages, each training a skill competitive players actually use:
 
 | Stage | What you do | Skill |
