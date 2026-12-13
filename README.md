@@ -8,9 +8,9 @@ A 60-second reflex gauntlet built for esports event booths. One run is three 20-
 |---|---|---|
 | **1. Peek** | Click targets the moment they lean out of cover. Faster hits score more; stray clicks cost points. | Reacting to an enemy peek |
 | **2. Track** | Keep your crosshair on a drone that jukes and speeds up. Staying on builds a streak multiplier (up to 1.75x). | Tracking aim |
-| **3. Last Hit** | Click each crystal when its health bar is in the red zone. Too early is penalised; closer to zero is "perfect". | Last-hit timing |
+| **3. Last Hit** | Click each crystal when its health bar turns striped (the strike zone). Too early is penalised; closer to zero is "perfect". | Last-hit timing |
 
-Mouse only, no tutorial needed: each stage shows a one-line instruction and a 3-2-1 countdown.
+Mouse, touch or controller, no tutorial needed: each stage shows a one-line instruction and a 3-2-1 countdown.
 
 ## Booth-ready
 
