@@ -26,7 +26,7 @@ body.board { padding: 4vh 5vw; display: grid; grid-template-rows: auto 1fr auto;
 .board section { background: #111b31; border: 2px solid #22304f; border-radius: 2vh; padding: 3vh 2vw; min-height: 0; }
 .board h2 { margin: 0 0 2vh; font-size: 2.6vh; color: #3ab4f2; letter-spacing: 0.08em; }
 .board ol { list-style: none; margin: 0; padding: 0; }
-.board li { display: grid; grid-template-columns: 4ch 1fr auto; align-items: baseline; padding: 0.9vh 1vw; border-radius: 1vh; font: 800 4.4vh ui-monospace, Consolas, monospace; }
+.board li { display: grid; grid-template-columns: 4ch 1fr auto; align-items: baseline; padding: 0.55vh 1vw; border-radius: 1vh; font: 800 3.5vh/1.2 ui-monospace, Consolas, monospace; }
 .board #all li { font-size: 3vh; }
 /*noinspection CssUnusedSymbol*/
 .board li .rank { color: #8a97b4; }

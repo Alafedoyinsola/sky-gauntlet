@@ -10,3 +10,12 @@ node_modules/
 .idea/dataSources.local.xml
 .idea/httpRequests/
 test-qr.png
+
+# Demo video: scripts are kept, generated media is not
+media/raw/
+media/build/
+media/audio/
+media/*.mp4
+media/frames/
+media/scenes.json
+media/captions.srt

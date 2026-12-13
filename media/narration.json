@@ -1,0 +1,15 @@
+[
+ ["title", "This is Sky Gauntlet: a sixty-second reflex test, built for the booth at an esports event. Walk up, play, and leave with your score on your phone."],
+ ["attract", "Between players, the game plays itself to draw a crowd. One click, and the run begins: three stages, twenty seconds each."],
+ ["peek", "Stage one, Peek. Targets lean out from cover. The faster you hit them, the more they're worth, and stray clicks cost points."],
+ ["track", "Stage two, Track. Keep your crosshair on a drone that jukes, speeds up, and shrinks. Stay on it, and your streak multiplier climbs."],
+ ["lasthit", "Stage three, Last Hit. Strike each crystal when its health bar turns striped. Too early, and you lose points. Closer to zero is perfect."],
+ ["results", "Then the verdict. A tier, and a skill profile that shows how you compare with everyone who played today. Three letters claim your spot."],
+ ["saved", "Now a QR code appears. Scan it, and your phone opens your own scorecard, ready to save or share. No sign-up, and nothing is uploaded. The whole result travels inside the link."],
+ ["board", "On a second screen, the booth leaderboard updates the moment a score is saved, with no network at all. Every difficulty keeps its own board."],
+ ["operator", "Staff get an operator panel: the event's name, Casual, Standard or Pro difficulty, idle timers, and score export and backup, so the booth runs all day on its own."],
+ ["access", "Anyone can play: with a mouse, a touch screen, or a game controller. Colour-blind mode and reduced motion are one tap away, and screen readers hear every stage."],
+ ["jetbrains", "It was built in WebStorm, with shared run configurations that start the booth in one click. A full-project inspection took it from twenty-six warnings to zero, and twenty-four automated tests, including a five-hundred-run soak test, keep it ready for a long event day."],
+ ["ai", "The code was written with Claude Code, an AI coding agent. Every change was checked three ways: by the tests, by WebStorm's inspections, and on a real phone."],
+ ["outro", "Sky Gauntlet. Sixty seconds. One score. Play it now, at the link below."]
+]
