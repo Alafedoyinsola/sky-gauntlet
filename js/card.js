@@ -1,4 +1,4 @@
-// Score cards. A run is packed into the #fragment of a card.html link, so the
+// Scorecards. A run is packed into the #fragment of a card.html link, so the
 // booth needs no server: the player scans a QR code, their phone opens the
 // public card page, and the page draws the card from the link alone. A
 // fragment is never sent to the web server, so nothing is logged anywhere.

@@ -1,6 +1,8 @@
 // A small, dependency-free QR Code encoder (ISO/IEC 18004): byte mode,
 // error-correction level M, versions 1-10 (up to 213 bytes). Enough for a
-// score-card link, and it works with no network at the booth.
+// scorecard link, and it works with no network at the booth.
+// Galois-field arithmetic and BCH codes are bitwise by definition:
+// noinspection JSBitwiseOperatorUsage
 
 // Error-correction codewords per block, then [blocks, data codewords] groups, for level M.
 const BLOCKS_M = [null,

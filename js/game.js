@@ -146,7 +146,7 @@ function toggleMute() {
   setMuted(!settings.sound);
 }
 function toggleFullscreen() {
-  if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {});
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen?.().catch(() => {});
 }
 const operator = createOperatorPanel({
   storage: localStorage,
@@ -319,8 +319,7 @@ function draw() {
     text('SKY GAUNTLET', W / 2, 250, { size: 110, weight: 900, color: C.text, align: 'center' });
     text('PEEK  ·  TRACK  ·  LAST HIT', W / 2, 315, { size: 34, weight: 700, color: C.sky, align: 'center' });
     text('Three reflex tests. 60 seconds. One score.', W / 2, 368, { size: 26, weight: 500, color: C.dim, align: 'center' });
-    const pulse = 0.6 + 0.4 * Math.sin(state.t / 260);
-    g.globalAlpha = pulse;
+    g.globalAlpha = 0.6 + 0.4 * Math.sin(state.t / 260); // pulse
     text(pads.connected ? 'PRESS START OR CLICK TO PLAY' : 'CLICK ANYWHERE TO PLAY', W / 2, 470, { size: 48, weight: 900, color: C.gold, align: 'center' });
     g.globalAlpha = 1;
     leaderboardPanel(W / 2 - 300, 530, 600, store.today(5), "TODAY'S TOP 5");
@@ -436,21 +435,23 @@ function drawSaved() {
     const s = 250, qx = cx - s / 2, qy = 520;
     roundRect(g, qx - 10, qy - 10, s + 20, s + 20, 14); g.fillStyle = '#ffffff'; g.fill();
     drawQR(g, state.qr, qx, qy, s);
-    text('Scan to save your score card', cx, qy + s + 50, { size: 24, weight: 800, color: C.text, align: 'center' });
+    text('Scan to save your scorecard', cx, qy + s + 50, { size: 24, weight: 800, color: C.text, align: 'center' });
   }
   leaderboardPanel(W / 2 + 40, 150, 560, state.top, "TODAY'S LEADERBOARD", res.entry.id);
-  button('card', W / 2 + 40, 600, 560, 64, 'Open my score card', () => window.open(state.link, '_blank', 'noopener'), { size: 24 });
+  button('card', W / 2 + 40, 600, 560, 64, 'Open my scorecard', () => window.open(state.link, '_blank', 'noopener'), { size: 24 });
   if (state.t > 1200) text('Next player: click to start', W / 2 + 320, H - 60, { size: 28, weight: 800, color: C.sky, align: 'center' });
 }
 
+// Chrome-only heap stats; other browsers just leave the line out.
+const heap = () => /** @type {{ memory?: { usedJSHeapSize: number } }} */ (/** @type {unknown} */ (performance)).memory;
 function soakOverlay() {
   const up = Math.round((Date.now() - soakStats.startedAt) / 1000);
-  const mem = performance.memory ? `${(performance.memory.usedJSHeapSize / 1048576).toFixed(1)} MB heap` : '';
+  const mem = heap() ? `${(heap().usedJSHeapSize / 1048576).toFixed(1)} MB heap` : '';
   const lines = [`SOAK TEST x${SPEED}`, `rounds ${soakStats.rounds}`, `uptime ${Math.floor(up / 60)}m ${up % 60}s`, `${soakStats.fps} fps · worst frame ${soakStats.worstFrame} ms`, `board ${store.size()} bytes`, mem];
   roundRect(g, W - 380, H - 40 - lines.length * 28, 360, lines.length * 28 + 20, 10);
   g.fillStyle = '#000000cc'; g.fill();
   lines.forEach((l, i) => text(l, W - 360, H - 30 - (lines.length - 1 - i) * 28 - 8, { size: 18, weight: 600, color: i ? C.mint : C.gold, font: MONO }));
-  window.__soak = { ...soakStats, uptime: up, boardBytes: store.size(), heapMB: performance.memory ? performance.memory.usedJSHeapSize / 1048576 : null };
+  window.__soak = { ...soakStats, uptime: up, boardBytes: store.size(), heapMB: heap() ? heap().usedJSHeapSize / 1048576 : null };
 }
 
 // ---------------- loop ----------------
@@ -477,4 +478,6 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+// Debug hook for the browser console and automated booth checks.
+// noinspection JSUnusedGlobalSymbols
 window.__game = { get state() { return state; }, get store() { return store; }, get settings() { return settings; }, operator };

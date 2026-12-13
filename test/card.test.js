@@ -15,7 +15,7 @@ test('skill profile compares each stage with today\'s other players', () => {
 
 const sample = { tag: 'ace', total: 9123, parts: [3200, 3100, 2823], reactionMs: 312, trackPct: 74, perfect: 6, pct: [82, null, 91], difficulty: 'casual', at: new Date(2026, 11, 13, 15).getTime(), eventName: 'Cloud9 Fan Fest~Day 2' };
 
-test('score card links round-trip and stay short enough for a quick QR scan', () => {
+test('scorecard links round-trip and stay short enough for a quick QR scan', () => {
   const c = decodeCard('#' + encodeCard(sample));
   assert.deepEqual(c, { tag: 'ACE', total: 9123, parts: [3200, 3100, 2823], reactionMs: 312, trackPct: 74, perfect: 6, pct: [82, null, 91], difficulty: 'casual', date: '2026-12-13', eventName: 'Cloud9 Fan Fest~Day 2' });
   const link = cardLink('https://example.github.io/sky-gauntlet/index.html', sample);

@@ -23,7 +23,7 @@ export function cleanSettings(raw = {}) {
     idlePlaySec: clampInt(raw.idlePlaySec, 5, 60, DEFAULTS.idlePlaySec),
     idleResultsSec: clampInt(raw.idleResultsSec, 10, 120, DEFAULTS.idleResultsSec),
     cardQR: raw.cardQR === undefined ? DEFAULTS.cardQR : !!raw.cardQR,
-    // Where score-card links point. Empty means the public site. Only plain http(s) addresses are kept.
+    // Where scorecard links point. Empty means the public site. Only plain http(s) addresses are kept.
     cardBase: /^https?:\/\/[^\s"'<>]+$/i.test(String(raw.cardBase ?? '').trim()) ? String(raw.cardBase).trim().slice(0, 120) : '',
   };
 }

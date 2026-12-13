@@ -5,7 +5,7 @@ let muted = false;
 
 export function unlockAudio() {
   if (!ac) { try { ac = new AudioContext(); } catch { return; } }
-  if (ac.state === 'suspended') ac.resume();
+  if (ac.state === 'suspended') ac.resume().catch(() => { /* the next click tries again */ });
 }
 export const setMuted = (m) => { muted = m; };
 export const isMuted = () => muted;

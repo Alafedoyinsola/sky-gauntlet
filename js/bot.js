@@ -28,6 +28,7 @@ export function createBot(rng = Math.random, skill = 0.85) {
     } else if (s.kind === 'track') {
       tx = s.pos.x; ty = s.pos.y; rate = 0.004 + 0.008 * skill;
     } else if (s.kind === 'lasthit') {
+      /** @type {Array<{ x: number, y: number, hp: number, alive: boolean }>} */
       const alive = s.units.filter((u) => u.alive).sort((a, c) => a.hp - c.hp);
       const u = alive[0];
       if (u) {

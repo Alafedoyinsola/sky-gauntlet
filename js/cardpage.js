@@ -1,4 +1,4 @@
-// The phone side of the score card: draw the card from the link, then offer
+// The phone side of the scorecard: draw the card from the link, then offer
 // the phone's own share sheet (or a plain image download).
 
 import { decodeCard, drawCard } from './card.js';
@@ -8,7 +8,7 @@ const msg = document.getElementById('msg');
 const card = decodeCard(location.hash);
 
 if (!card) {
-  msg.textContent = "This score card link looks incomplete. Scan the code on the booth screen again, or play a run yourself!";
+  msg.textContent = "This scorecard link looks incomplete. Scan the code on the booth screen again, or play a run yourself!";
   document.getElementById('actions').hidden = false;
   document.getElementById('share').hidden = true;
   document.getElementById('save').hidden = true;
@@ -16,13 +16,14 @@ if (!card) {
   const canvas = Object.assign(document.createElement('canvas'), { width: 1200, height: 630 });
   drawCard(canvas.getContext('2d'), card);
   img.src = canvas.toDataURL('image/png');
-  img.alt = `Sky Gauntlet score card: ${card.tag} scored ${card.total} points.`;
+  img.alt = `Sky Gauntlet scorecard: ${card.tag} scored ${card.total} points.`;
   img.hidden = false;
   document.title = `${card.tag} · ${card.total} · Sky Gauntlet`;
   document.getElementById('actions').hidden = false;
 
   const name = `sky-gauntlet-${card.tag}-${card.total}.png`;
-  const blob = () => new Promise((res) => canvas.toBlob(res, 'image/png'));
+  /** @returns {Promise<Blob>} */
+  const blob = () => new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('Could not make the image.'))), 'image/png'));
   const text = `I scored ${card.total} in Sky Gauntlet${card.eventName ? ` at ${card.eventName}` : ''}. Can you beat it?`;
 
   document.getElementById('share').addEventListener('click', async () => {
@@ -34,7 +35,8 @@ if (!card) {
     } catch (err) { if (err?.name !== 'AbortError') msg.textContent = 'Sharing is not available here. Use Save image instead.'; }
   });
   document.getElementById('save').addEventListener('click', async () => {
-    const url = URL.createObjectURL(await blob());
+    let url;
+    try { url = URL.createObjectURL(await blob()); } catch (err) { msg.textContent = err.message; return; }
     const a = Object.assign(document.createElement('a'), { href: url, download: name });
     document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);

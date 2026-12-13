@@ -117,9 +117,9 @@ export function createOperatorPanel({ storage, getSettings, getStore, onApply, o
       el('label', { className: 'op-row', htmlFor: 'op-idle-play' }, el('span', {}, 'Reset if idle during play (s)'), idlePlay),
       el('label', { className: 'op-row', htmlFor: 'op-idle-results' }, el('span', {}, 'Reset if idle on results (s)'), idleResults),
       el('label', { className: 'op-check', htmlFor: 'op-sound' }, sound, el('span', {}, 'Sound on'))),
-    el('h3', {}, 'Score cards'),
-    el('label', { className: 'op-check', htmlFor: 'op-card-qr' }, cardQR, el('span', {}, 'Show a QR code after each run so players can save a score card on their phone')),
-    el('label', { className: 'op-row', htmlFor: 'op-card-base' }, el('span', {}, 'Score card site (leave empty for the public Sky Gauntlet site)'), cardBase),
+    el('h3', {}, 'Scorecards'),
+    el('label', { className: 'op-check', htmlFor: 'op-card-qr' }, cardQR, el('span', {}, 'Show a QR code after each run so players can save a scorecard on their phone')),
+    el('label', { className: 'op-row', htmlFor: 'op-card-base' }, el('span', {}, 'Scorecard site (leave empty for the public Sky Gauntlet site)'), cardBase),
     el('h3', {}, 'Scores'), counts,
     el('div', { className: 'op-buttons' }, csvToday, csvAll, backup, restoreBtn, clearToday, restoreFile),
     status,
@@ -138,6 +138,6 @@ export function createOperatorPanel({ storage, getSettings, getStore, onApply, o
 
   function open() { pending = null; say(''); fill(); root.hidden = false; onOpen(); eventName.focus(); }
   function close() { root.hidden = true; onClose(); }
-  return { open, close, get isOpen() { return !root.hidden; } };
+  return { open, get isOpen() { return !root.hidden; } };
 }
 

@@ -15,39 +15,68 @@ body.board { padding: 4vh 5vw; display: grid; grid-template-rows: auto 1fr auto;
 .board ol { list-style: none; margin: 0; padding: 0; }
 .board li { display: grid; grid-template-columns: 4ch 1fr auto; align-items: baseline; padding: 0.9vh 1vw; border-radius: 1vh; font: 800 4.4vh ui-monospace, Consolas, monospace; }
 .board #all li { font-size: 3vh; }
+/*noinspection CssUnusedSymbol*/
 .board li .rank { color: #8a97b4; }
+/*noinspection CssUnusedSymbol*/
 .board li:first-child .rank { color: #ffd166; }
 .board li .score { text-align: right; }
 .board li.new { animation: flash 2.4s ease-out 1; }
+/*noinspection CssUnusedSymbol*/
 .board .empty { color: #8a97b4; font-size: 3vh; }
 .board footer { color: #8a97b4; font-size: 2.2vh; display: flex; justify-content: space-between; }
 @keyframes flash { 0% { background: #ffd166; color: #061223; } 100% { background: transparent; } }
 
-/* Operator panel (Ctrl+Shift+O on the game screen) */
+/* Operator panel (Ctrl+Shift+O on the game screen). Its classes are set from
+   js/operator.js, which the CSS inspection can't see, hence the noinspection notes. */
+/*noinspection CssUnusedSymbol*/
 .op-backdrop { position: fixed; inset: 0; background: #050a16d9; display: grid; place-items: center; z-index: 10; user-select: text; -webkit-user-select: text; touch-action: auto; }
+/*noinspection CssUnusedSymbol*/
 .op-backdrop[hidden] { display: none; }
+/*noinspection CssUnusedSymbol*/
 .op-card { width: min(760px, 94vw); max-height: 94vh; overflow: auto; background: #111b31; border: 2px solid #22304f; border-radius: 16px; padding: 24px 28px; font-size: 16px; }
+/*noinspection CssUnusedSymbol*/
 .op-card h2 { margin: 0 0 4px; font-size: 26px; }
+/*noinspection CssUnusedSymbol*/
 .op-card h3 { margin: 22px 0 6px; font-size: 18px; color: #3ab4f2; }
+/*noinspection CssUnusedSymbol*/
 .op-hint, .op-counts { color: #8a97b4; margin: 0 0 14px; }
+/*noinspection CssUnusedSymbol*/
 .op-row { display: grid; gap: 6px; margin-bottom: 14px; }
+/*noinspection CssUnusedSymbol*/
 .op-row span, .op-card legend { color: #8a97b4; font-size: 14px; }
+/*noinspection CssUnusedSymbol*/
 .op-card input[type=text], .op-card input[type=number], .op-card input[type=url] { font: inherit; color: #e8f1ff; background: #0b1222; border: 2px solid #22304f; border-radius: 8px; padding: 8px 10px; }
+/*noinspection CssUnusedSymbol*/
 .op-card input:focus-visible, .op-card button:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+/*noinspection CssUnusedSymbol*/
 .op-card fieldset { border: 0; padding: 0; margin: 0 0 14px; display: grid; gap: 8px; }
+/*noinspection CssUnusedSymbol*/
 .op-choice { display: grid; grid-template-columns: auto auto 1fr; gap: 10px; align-items: baseline; padding: 8px 10px; border: 2px solid #22304f; border-radius: 8px; cursor: pointer; }
+/*noinspection CssUnusedSymbol*/
 .op-choice:has(input:checked) { border-color: #3ab4f2; background: #3ab4f21a; }
+/*noinspection CssUnusedSymbol*/
 .op-choice small { color: #8a97b4; }
+/*noinspection CssUnusedSymbol*/
 .op-grid { display: grid; grid-template-columns: 1fr 1fr auto; gap: 14px; align-items: end; }
+/*noinspection CssUnusedSymbol*/
 .op-check { display: flex; gap: 8px; align-items: center; margin-bottom: 22px; }
+/*noinspection CssUnusedSymbol*/
 .op-buttons, .op-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+/*noinspection CssUnusedSymbol*/
 .op-actions { margin-top: 18px; padding-top: 18px; border-top: 2px solid #22304f; }
+/*noinspection CssUnusedSymbol*/
 .op-card button { font: 600 15px "Segoe UI", system-ui, sans-serif; color: #e8f1ff; background: #1a2744; border: 2px solid #2b3c62; border-radius: 8px; padding: 9px 14px; cursor: pointer; }
+/*noinspection CssUnusedSymbol*/
 .op-card button:hover { background: #22325a; }
+/*noinspection CssUnusedSymbol*/
 .op-card button.primary { background: #3ab4f2; border-color: #3ab4f2; color: #061223; }
+/*noinspection CssUnusedSymbol*/
 .op-card button.danger { border-color: #ff6b7a88; color: #ffb3bb; }
+/*noinspection CssUnusedSymbol*/
 .op-card button.armed { background: #ff6b7a; border-color: #ff6b7a; color: #061223; }
+/*noinspection CssUnusedSymbol*/
 .op-status { min-height: 1.4em; margin: 12px 0 0; color: #7cf2c4; }
+/*noinspection CssUnusedSymbol*/
 .op-status.bad { color: #ff6b7a; }
 .board .event { color: #7cf2c4; font-size: 3vh; font-weight: 800; letter-spacing: 0.06em; }
 

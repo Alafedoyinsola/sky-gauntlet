@@ -48,7 +48,7 @@ addEventListener('keydown', (e) => {
     if (confirm("Clear today's leaderboard? This can't be undone.")) { store.clearToday(); render(); }
   }
   if (e.key === 'f' || e.key === 'F') {
-    if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => {});
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen?.().catch(() => {});
   }
 });
 const clock = document.getElementById('clock');

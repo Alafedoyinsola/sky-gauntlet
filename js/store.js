@@ -43,7 +43,6 @@ export function createStore(storage, { key = 'skyg:v1', now = () => new Date() }
     // Where a score would land today, before it is saved.
     wouldRank(score) { return (load().days[dayKey(now())] || []).filter((x) => x.score > score).length + 1; },
     clearToday() { const d = load(); delete d.days[dayKey(now())]; save(d); },
-    clearAll() { save({ days: {}, all: [] }); },
     size() { return (storage.getItem(key) || '').length; },
   };
 }
