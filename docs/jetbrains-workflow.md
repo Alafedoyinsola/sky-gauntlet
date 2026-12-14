@@ -95,7 +95,7 @@ Tasks, one entry each, kept as the work happens. Screenshots go in `docs/evidenc
   > Add a "Pro challenge" mode to Sky Gauntlet.
   > - Operator panel (js/operator.js): a new "Pro challenge" section where staff can switch it on and enter a featured player's name (max 16 chars) and their three stage scores (Peek, Track, Last Hit; whole numbers 0-9999).
   > - Store these in settings (js/settings.js) and validate them in cleanSettings with safe defaults (off, empty name, zeros), like the existing fields.
-  > - When it is on: the title screen shows "Beat <name>: <total> pts", and the results screen shows a "You vs <name>" row per stage plus the total, marking each one won or lost with text as well as colour (use P from js/a11y.js).
+  > - When it is on: the title screen shows "Beat &lt;name&gt;: &lt;total&gt; pts", and the results screen shows a "You vs &lt;name&gt;" row per stage plus the total, marking each one won or lost with text as well as colour (use P from js/a11y.js).
   > - When it is off, nothing on screen changes.
   > - Add tests in test/ for the validation and for the won/lost comparison, and keep npm test passing.
   > - Do not commit.
