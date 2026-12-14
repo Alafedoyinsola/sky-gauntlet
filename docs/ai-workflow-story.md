@@ -2,7 +2,7 @@
 
 Case study for the Cloud9 × JetBrains "Sky's The Limit" hackathon (Best AI-Powered Workflow Story bonus).
 Sky Gauntlet is a 60-second reflex game for esports event booths: [play it](https://alafedoyinsola.github.io/sky-gauntlet/) ·
-[demo video](https://youtu.be/g3KgAbJl9ao) · [JetBrains evidence log](jetbrains-workflow.md).
+[demo video](https://youtu.be/E9dNbb42G3Y) · [JetBrains evidence log](jetbrains-workflow.md).
 
 **The setup:** I directed; the AI built and checked. I used **Claude Code** (Anthropic's coding agent) from the Claude desktop app, working in the same project folder as WebStorm, with the **Claude Code plugin for JetBrains** installed in WebStorm. The agent also drove WebStorm itself: it opened Code → Inspect Code, ran the whole-project inspection, and exported the results to work through them. I made the product decisions:
 - which hackathon category to enter;
