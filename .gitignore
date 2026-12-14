@@ -13,6 +13,7 @@ test-qr.png
 
 # Demo video: scripts are kept, generated media is not
 media/raw/
+media/ide/
 media/build/
 media/audio/
 media/*.mp4

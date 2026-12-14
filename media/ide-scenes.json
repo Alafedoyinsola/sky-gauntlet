@@ -1,0 +1,7 @@
+{
+ "_note": "WebStorm and Junie footage recorded with ffmpeg gfxcapture (Windows Graphics Capture) on 14 Dec 2026. Files live in media/ide/ (not committed). Each scene replaces or is inserted after the named key in scenes.json.",
+ "scenes": [
+  {"key": "jetbrains", "segs": [["ide/ide-raw.mp4", 47.5, 55.5], ["ide/ide-raw.mp4", 66.0, 72.0], ["ide/ide-raw.mp4", 83.0, 89.0]]},
+  {"key": "junie", "after": "jetbrains", "segs": [["ide/junie-raw.mp4", 1.0, 7.0], ["ide/junie-raw.mp4", 33.0, 35.5], ["ide/junie-raw.mp4", 15.5, 21.0], ["img:../docs/evidence/junie-1-title.png", 2.6], ["img:ide/pro-results-crop.png", 3.2]]}
+ ]
+}

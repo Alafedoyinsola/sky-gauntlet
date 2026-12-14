@@ -3,6 +3,13 @@ Sky-Gauntlet-demo.mp4 (1080p30, H.264 + AAC) plus captions.srt for YouTube."""
 import json, os, shutil, subprocess, sys
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 meta = json.load(open('scenes.json'))
+# Extra footage recorded outside the browser (WebStorm, Junie): replaces a scene
+# with the same key, or is inserted after the key named in "after".
+if os.path.exists('ide-scenes.json'):
+    for extra in json.load(open('ide-scenes.json', encoding='utf8'))['scenes']:
+        keys = [s['key'] for s in meta['scenes']]
+        if extra['key'] in keys: meta['scenes'][keys.index(extra['key'])]['segs'] = extra['segs']
+        else: meta['scenes'].insert(keys.index(extra['after']) + 1, {'key': extra['key'], 'segs': extra['segs']})
 text = dict(json.load(open('narration.json', encoding='utf8')))
 SRC, OUT, TMP = meta['video'], 'Sky-Gauntlet-demo.mp4', 'build'
 shutil.rmtree(TMP, ignore_errors=True); os.makedirs(TMP)
@@ -18,10 +25,16 @@ def duration(f):
 outs, srt, clock = [], [], 0.0
 for i, s in enumerate(meta['scenes']):
     parts = []
-    for j, (a, b) in enumerate(s['segs']):
+    for j, seg in enumerate(s['segs']):
         f = f'{TMP}/s{i:02d}_{j}.mp4'
         fade = f',fade=t=in:st=0:d=0.25' if j else ''
-        run('-ss', f'{a:.3f}', '-to', f'{b:.3f}', '-i', SRC, '-vf', f'setpts=PTS-STARTPTS,scale=1920:1080:flags=lanczos,fps=30{fade}', '-an', *VENC, f)
+        if isinstance(seg[0], str) and seg[0].startswith('img:'):  # a still, with a slow push-in
+            img, d = seg[0][4:], seg[1]
+            zoom = f"zoompan=z='1+0.04*on/{int(d * 30)}':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=1920x1080:fps=30"
+            run('-loop', '1', '-framerate', '30', '-t', f'{d:.3f}', '-i', img, '-vf', f'scale=3840:2160:flags=lanczos,{zoom}{fade}', '-an', *VENC, f)
+        else:  # [a, b] from the recorded game, or [file, a, b]
+            src, a, b = (seg[0], seg[1], seg[2]) if isinstance(seg[0], str) else (SRC, seg[0], seg[1])
+            run('-ss', f'{a:.3f}', '-to', f'{b:.3f}', '-i', src, '-vf', f'setpts=PTS-STARTPTS,scale=1920:1080:flags=lanczos,fps=30{fade}', '-an', *VENC, f)
         parts.append(f)
     lst = f'{TMP}/s{i:02d}.txt'
     open(lst, 'w').write(''.join(f"file '{os.path.basename(p)}'\n" for p in parts))

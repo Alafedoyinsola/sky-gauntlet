@@ -9,7 +9,8 @@
  ["board", "On a second screen, the booth leaderboard updates the moment a score is saved, with no network at all. Every difficulty keeps its own board."],
  ["operator", "Staff get an operator panel: the event's name, Casual, Standard or Pro difficulty, idle timers, and score export and backup, so the booth runs all day on its own."],
  ["access", "Anyone can play: with a mouse, a touch screen, or a game controller. Colour-blind mode and reduced motion are one tap away, and screen readers hear every stage."],
- ["jetbrains", "It was built in WebStorm, with shared run configurations that start the booth in one click. A full-project inspection took it from twenty-six warnings to zero, and twenty-four automated tests, including a five-hundred-run soak test, keep it ready for a long event day."],
- ["ai", "The code was written with Claude Code, an AI coding agent. Every change was checked three ways: by the tests, by WebStorm's inspections, and on a real phone."],
+ ["jetbrains", "It was built in WebStorm. Shared run configurations start the booth, run all thirty-three tests, or measure coverage in one click, and the tests reach every line of the game's core logic. A full-project inspection took it from twenty-six warnings to zero."],
+ ["junie", "One feature was built by JetBrains' own coding agent, Junie, right inside WebStorm: a Pro challenge mode, where fans try to beat a featured pro's score, stage by stage. Junie followed the project's written rules, and its work was reviewed and tested before it shipped."],
+ ["ai", "The rest was written with Claude Code, an AI coding agent. Every change was checked three ways: by the tests, by WebStorm's inspections, and on a real phone."],
  ["outro", "Sky Gauntlet. Sixty seconds. One score. Play it now, at the link below."]
 ]
