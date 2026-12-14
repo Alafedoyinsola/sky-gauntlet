@@ -113,7 +113,7 @@ Tasks, one entry each, kept as the work happens. Screenshots go in `docs/evidenc
   No console errors in either.
 - **What I changed or rejected:** nothing rejected. I removed a trailing blank line Junie left at the end of `test/settings.test.js`, which Junie itself suggested as the next step. The "You vs" rows sit close to the next stage heading; readable at booth distance, left as is.
 - **Tests:** `npm test`: 33 pass, 0 fail (30 before).
-- **Commit:** (this commit)
+- **Commit:** `76caaae`
 
 <!-- Copy this block for each Junie task.
 #### (date): (task in a few words)
