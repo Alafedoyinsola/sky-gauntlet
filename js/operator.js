@@ -38,6 +38,11 @@ export function createOperatorPanel({ storage, getSettings, getStore, onApply, o
   const eventName = el('input', { type: 'text', maxLength: 40, placeholder: 'e.g. Cloud9 Fan Fest', id: 'op-event' });
   const diffs = Object.entries(DIFFICULTY).map(([id, d]) => el('label', { className: 'op-choice' },
     el('input', { type: 'radio', name: 'op-diff', value: id }), el('b', {}, d.label), el('small', {}, d.note)));
+  const proChallenge = el('input', { type: 'checkbox', id: 'op-pro-challenge' });
+  const proName = el('input', { type: 'text', maxLength: 16, placeholder: 'Featured player', id: 'op-pro-name' });
+  const proPeekScore = el('input', { type: 'number', min: 0, max: 9999, step: 1, id: 'op-pro-peek' });
+  const proTrackScore = el('input', { type: 'number', min: 0, max: 9999, step: 1, id: 'op-pro-track' });
+  const proLastHitScore = el('input', { type: 'number', min: 0, max: 9999, step: 1, id: 'op-pro-last-hit' });
   const sound = el('input', { type: 'checkbox', id: 'op-sound' });
   const idlePlay = el('input', { type: 'number', min: 5, max: 60, step: 1, id: 'op-idle-play' });
   const idleResults = el('input', { type: 'number', min: 10, max: 120, step: 1, id: 'op-idle-results' });
@@ -51,6 +56,8 @@ export function createOperatorPanel({ storage, getSettings, getStore, onApply, o
   function fill() {
     const s = getSettings();
     eventName.value = s.eventName;
+    proChallenge.checked = s.proChallenge; proName.value = s.proName;
+    proPeekScore.value = s.proPeekScore; proTrackScore.value = s.proTrackScore; proLastHitScore.value = s.proLastHitScore;
     for (const r of document.querySelectorAll('input[name=op-diff]')) r.checked = r.value === s.difficulty;
     sound.checked = s.sound; idlePlay.value = s.idlePlaySec; idleResults.value = s.idleResultsSec;
     cardQR.checked = s.cardQR; cardBase.value = s.cardBase;
@@ -62,6 +69,8 @@ export function createOperatorPanel({ storage, getSettings, getStore, onApply, o
     return cleanSettings({
       eventName: eventName.value,
       difficulty: document.querySelector('input[name=op-diff]:checked')?.value,
+      proChallenge: proChallenge.checked, proName: proName.value,
+      proPeekScore: proPeekScore.value, proTrackScore: proTrackScore.value, proLastHitScore: proLastHitScore.value,
       sound: sound.checked, idlePlaySec: idlePlay.value, idleResultsSec: idleResults.value,
       cardQR: cardQR.checked, cardBase: cardBase.value,
       colorSafe: colorSafe.checked, motion: motionSel.value,
@@ -118,6 +127,14 @@ export function createOperatorPanel({ storage, getSettings, getStore, onApply, o
     el('p', { className: 'op-hint' }, 'Staff only. Ctrl+Shift+O opens this panel; Esc closes it. Settings are kept on this machine.'),
     el('label', { className: 'op-row', htmlFor: 'op-event' }, el('span', {}, 'Event name on screen'), eventName),
     el('fieldset', {}, el('legend', {}, 'Difficulty (each keeps its own leaderboard)'), ...diffs),
+    el('h3', {}, 'Pro challenge'),
+    el('p', { className: 'op-hint' }, 'Feature a player on the title screen and compare stage scores on results.'),
+    el('label', { className: 'op-check', htmlFor: 'op-pro-challenge' }, proChallenge, el('span', {}, 'Show Pro challenge')),
+    el('label', { className: 'op-row', htmlFor: 'op-pro-name' }, el('span', {}, 'Featured player name (16 characters max)'), proName),
+    el('div', { className: 'op-grid' },
+      el('label', { className: 'op-row', htmlFor: 'op-pro-peek' }, el('span', {}, 'Peek score (0–9999)'), proPeekScore),
+      el('label', { className: 'op-row', htmlFor: 'op-pro-track' }, el('span', {}, 'Track score (0–9999)'), proTrackScore),
+      el('label', { className: 'op-row', htmlFor: 'op-pro-last-hit' }, el('span', {}, 'Last Hit score (0–9999)'), proLastHitScore)),
     el('div', { className: 'op-grid' },
       el('label', { className: 'op-row', htmlFor: 'op-idle-play' }, el('span', {}, 'Reset if idle during play (s)'), idlePlay),
       el('label', { className: 'op-row', htmlFor: 'op-idle-results' }, el('span', {}, 'Reset if idle on results (s)'), idleResults),

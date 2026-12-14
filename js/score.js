@@ -65,6 +65,13 @@ export function summarise(stages) {
   };
 }
 
+// A tie does not beat the featured score, but remains distinct for the result label.
+export function compareChallenge(parts, total, featuredParts) {
+  const scores = [...parts, total];
+  const targets = [...featuredParts, featuredParts.reduce((sum, score) => sum + score, 0)];
+  return scores.map((score, i) => score > targets[i] ? 'won' : score === targets[i] ? 'tie' : 'lost');
+}
+
 // Skill profile: the share of today's other players this run beat on one stage.
 // Null until there are enough players for the comparison to mean anything.
 export const MIN_FIELD = 3;

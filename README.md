@@ -21,6 +21,7 @@ Mouse, touch or controller, no tutorial needed: each stage shows a one-line inst
 - **Operator settings** (`Ctrl+Shift+O` on the game screen, staff only):
   - an event name shown on the title screen and the leaderboard ("LIVE AT CLOUD9 FAN FEST");
   - difficulty: **Casual** (longer peeks, slower drone and drain, for kids and first-timers), **Standard**, or **Pro** (for a pro-player showcase). Each keeps its own leaderboard so scores never mix;
+  - **Pro challenge**: feature a player's name and Peek, Track and Last Hit scores on the title screen, then compare each stage and the total on results;
   - idle-reset timers and sound;
   - score export: today's scores or the all-time list as CSV, and a full JSON backup of every board plus the settings that can be restored on another machine. Clearing and restoring need a second click, never a browser pop-up, so the booth can't get stuck behind a dialog.
   The leaderboard window follows these settings live.

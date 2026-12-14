@@ -11,9 +11,10 @@ export const DIFFICULTY = {
   pro: { label: 'Pro', note: 'Shorter peeks, faster drone, faster drain. For a pro-players showcase.', peekWindow: 0.8, trackSpeed: 1.2, drain: 1.2 },
 };
 
-export const DEFAULTS = Object.freeze({ eventName: '', difficulty: 'standard', sound: true, idlePlaySec: 10, idleResultsSec: 25, cardQR: true, cardBase: '', colorSafe: false, motion: 'auto' });
+export const DEFAULTS = Object.freeze({ eventName: '', difficulty: 'standard', sound: true, idlePlaySec: 10, idleResultsSec: 25, cardQR: true, cardBase: '', colorSafe: false, motion: 'auto', proChallenge: false, proName: '', proPeekScore: 0, proTrackScore: 0, proLastHitScore: 0 });
 
 const clampInt = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+const cleanScore = (v) => typeof v === 'number' || typeof v === 'string' ? clampInt(v, 0, 9999, 0) : 0;
 
 export function cleanSettings(raw = {}) {
   return {
@@ -25,6 +26,11 @@ export function cleanSettings(raw = {}) {
     cardQR: raw.cardQR === undefined ? DEFAULTS.cardQR : !!raw.cardQR,
     colorSafe: !!raw.colorSafe,
     motion: ['auto', 'full', 'reduced'].includes(raw.motion) ? raw.motion : DEFAULTS.motion,
+    proChallenge: raw.proChallenge === true,
+    proName: String(raw.proName ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 16),
+    proPeekScore: cleanScore(raw.proPeekScore),
+    proTrackScore: cleanScore(raw.proTrackScore),
+    proLastHitScore: cleanScore(raw.proLastHitScore),
     // Where scorecard links point. Empty means the public site. Only plain http(s) addresses are kept.
     cardBase: /^https?:\/\/[^\s"'<>]+$/i.test(String(raw.cardBase ?? '').trim()) ? String(raw.cardBase).trim().slice(0, 120) : '',
   };

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { peekPoints, PEEK_MAX, PEEK_MIN, trackMultiplier, lastHitGrade, cleanTag, STAGE_MS, summarise } from '../js/score.js';
+import { peekPoints, PEEK_MAX, PEEK_MIN, trackMultiplier, lastHitGrade, cleanTag, STAGE_MS, summarise, compareChallenge } from '../js/score.js';
 import { createStore, dayKey } from '../js/store.js';
 import { createPeek, createTrack, createLastHit, STAGES } from '../js/stages.js';
 import { createBot } from '../js/bot.js';
@@ -47,6 +47,10 @@ test('tags are 3 safe characters', () => {
   assert.equal(cleanTag('x!y?z'), 'XYZ');
   assert.equal(cleanTag('ass'), '???');
   assert.equal(cleanTag(''), 'AAA');
+});
+
+test('Pro challenge compares each rounded stage score and the supplied total', () => {
+  assert.deepEqual(compareChallenge([101, 199, 300], 599, [100, 200, 300]), ['won', 'lost', 'tie', 'lost']);
 });
 
 test('store ranks scores, keeps today separate, and stays bounded', () => {

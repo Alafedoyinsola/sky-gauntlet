@@ -2,7 +2,7 @@
 // (Peek, Track, Last Hit), then a score screen and a 3-letter tag.
 
 import { W, H, ARENA, STAGES, roundRect, drawParts } from './stages.js';
-import { STAGE_MS, cleanTag, summarise, clamp, tierFor, skillProfile } from './score.js';
+import { STAGE_MS, cleanTag, summarise, clamp, tierFor, skillProfile, compareChallenge } from './score.js';
 import { cardLink, PUBLIC_BASE } from './card.js';
 import { encodeQR, drawQR } from './qr.js';
 import { createStore } from './store.js';
@@ -90,9 +90,18 @@ function finishStage() {
     state.index++; state.name = 'countdown'; state.t = 0; state.ticked = 0;
   } else {
     const sum = summarise(state.results);
-    state = { name: 'results', t: 0, results: state.results, sum, tag: ['A', 'A', 'A'], cursor: 0, rankIfSaved: store.wouldRank(sum.total), profile: skillProfile(sum.parts, store.today(1000)) };
+    const challenge = settings.proChallenge ? {
+      name: settings.proName || 'Featured player',
+      parts: [settings.proPeekScore, settings.proTrackScore, settings.proLastHitScore],
+    } : null;
+    if (challenge) {
+      challenge.total = challenge.parts.reduce((a, score) => a + score, 0);
+      challenge.outcomes = compareChallenge(sum.parts, sum.total, challenge.parts);
+    }
+    state = { name: 'results', t: 0, results: state.results, sum, challenge, tag: ['A', 'A', 'A'], cursor: 0, rankIfSaved: store.wouldRank(sum.total), profile: skillProfile(sum.parts, store.today(1000)) };
     sfx.end();
-    announce(`Run complete. ${sum.total} points, ${tierFor(sum.total).name}. Today you would place number ${state.rankIfSaved}. Enter a three-letter tag and save.`);
+    const challengeText = challenge ? ` Pro challenge against ${challenge.name}: ${challenge.outcomes.map((outcome) => outcome === 'won' ? 'won' : outcome === 'tie' ? 'lost on a tie' : 'lost').join(', ')}.` : '';
+    announce(`Run complete. ${sum.total} points, ${tierFor(sum.total).name}. Today you would place number ${state.rankIfSaved}.${challengeText} Enter a three-letter tag and save.`);
   }
 }
 function saveTag() {
@@ -357,6 +366,11 @@ function draw() {
     text('SKY GAUNTLET', W / 2, 250, { size: 110, weight: 900, color: C.text, align: 'center' });
     text('PEEK  ·  TRACK  ·  LAST HIT', W / 2, 315, { size: 34, weight: 700, color: C.sky, align: 'center' });
     text('Three reflex tests. 60 seconds. One score.', W / 2, 368, { size: 26, weight: 500, color: C.dim, align: 'center' });
+    if (settings.proChallenge) {
+      const name = settings.proName || 'Featured player';
+      const total = settings.proPeekScore + settings.proTrackScore + settings.proLastHitScore;
+      text(`Beat ${name}: ${total} pts`, W / 2, 416, { size: 28, weight: 800, color: P.best, align: 'center' });
+    }
     g.globalAlpha = motion.reduced ? 1 : 0.6 + 0.4 * Math.sin(state.t / 260); // pulse
     text(pads.connected ? `PRESS START OR ${TAP()} TO PLAY` : `${TAP()} ANYWHERE TO PLAY`, W / 2, 470, { size: 48, weight: 900, color: C.gold, align: 'center' });
     g.globalAlpha = 1;
@@ -421,7 +435,7 @@ function leaderboardPanel(x, y, w, list, title, highlightId) {
 }
 
 function drawResults() {
-  const { sum, results } = state;
+  const { sum, results, challenge } = state;
   text('RUN COMPLETE', 120, 130, { size: 34, weight: 800, color: C.sky });
   const k = clamp(state.t / 1200, 0, 1), ease = 1 - Math.pow(1 - k, 3);
   text(String(Math.round(sum.total * ease)), 120, 250, { size: 120, weight: 900, color: C.text, font: MONO });
@@ -434,6 +448,11 @@ function drawResults() {
   }
   text(`Today you'd place #${state.rankIfSaved}`, 120, 300, { size: 28, weight: 600, color: C.gold });
   if (state.profile.every((p) => p == null)) text('Skill comparison starts once 3 people have played today', 120, 336, { size: 20, color: C.dim });
+  if (challenge) {
+    const outcome = challenge.outcomes[3];
+    const label = outcome === 'won' ? 'WON' : outcome === 'tie' ? 'LOST (TIE)' : 'LOST';
+    text(`You vs ${challenge.name}: ${sum.total} vs ${challenge.total} · ${label}`, 120, 360, { size: 20, weight: 800, color: outcome === 'won' ? P.good : P.bad });
+  }
   const rows = [
     ['PEEK', results[0].score, results[0].avgReaction ? `avg reaction ${results[0].avgReaction} ms · ${results[0].hits} hits` : 'no hits'],
     ['TRACK', results[1].score, `on target ${results[1].accuracy}% · best streak ${(results[1].bestStreak / 1000).toFixed(1)} s`],
@@ -441,7 +460,7 @@ function drawResults() {
   ];
   const max = Math.max(1, ...rows.map((r) => r[1]));
   rows.forEach(([name, score, detail], i) => {
-    const y = 380 + i * 130;
+    const y = (challenge ? 410 : 380) + i * 130;
     text(name, 120, y, { size: 26, weight: 800, color: C.dim });
     text(String(Math.round(score)), 760, y, { size: 30, weight: 800, color: C.text, align: 'right', font: MONO });
     g.fillStyle = C.panel; g.fillRect(120, y + 16, 640, 14);
@@ -449,6 +468,11 @@ function drawResults() {
     text(detail, 120, y + 64, { size: 22, color: C.dim });
     const p = state.profile[i];
     if (p != null) text(`Better than ${p}% today`, 760, y + 64, { size: 22, weight: 800, color: p >= 75 ? C.gold : p >= 40 ? C.mint : C.dim, align: 'right' });
+    if (challenge) {
+      const outcome = challenge.outcomes[i];
+      const label = outcome === 'won' ? 'WON' : outcome === 'tie' ? 'LOST (TIE)' : 'LOST';
+      text(`You vs ${challenge.name}: ${sum.parts[i]} vs ${challenge.parts[i]} · ${label}`, 120, y + 96, { size: 18, weight: 800, color: outcome === 'won' ? P.good : P.bad });
+    }
   });
 
   const px = 920, py = 150, pw = 560;

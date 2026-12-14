@@ -85,9 +85,35 @@ The game drew every frame the display could show, even with the CPU slowed 4x. T
 
 Setup:
 - Junie reads the project rules in [`.junie/guidelines.md`](../.junie/guidelines.md): the stack (no frameworks, no build step), where each part of the game lives, and the booth rules every change must keep (tests pass, settings validated, no blocking dialogs, accessible colours, offline only). The file is committed so anyone using Junie on this repo gets the same rules.
-- _Licence activated: (date)._
+- Licence activated 14 December 2026: the All Products Pack from the hackathon, in WebStorm 2026.3.1. Junie runs inside the bundled Air plugin (the **Agent Sessions** tool window, Alt+2) with JetBrains AI as its provider.
 
 Tasks, one entry each, kept as the work happens. Screenshots go in `docs/evidence/`.
+
+#### 14 December 2026: Pro challenge mode
+
+- **Asked:**
+  > Add a "Pro challenge" mode to Sky Gauntlet.
+  > - Operator panel (js/operator.js): a new "Pro challenge" section where staff can switch it on and enter a featured player's name (max 16 chars) and their three stage scores (Peek, Track, Last Hit; whole numbers 0-9999).
+  > - Store these in settings (js/settings.js) and validate them in cleanSettings with safe defaults (off, empty name, zeros), like the existing fields.
+  > - When it is on: the title screen shows "Beat <name>: <total> pts", and the results screen shows a "You vs <name>" row per stage plus the total, marking each one won or lost with text as well as colour (use P from js/a11y.js).
+  > - When it is off, nothing on screen changes.
+  > - Add tests in test/ for the validation and for the won/lost comparison, and keep npm test passing.
+  > - Do not commit.
+- **Junie's session:** [junie-1-session.jpg](evidence/junie-1-session.jpg), the Agent Sessions window with the changed files listed.
+- **What it changed** (7 files, +95 / -8 by git's count):
+  - `js/settings.js`: five new fields with defaults; `cleanSettings` keeps the switch only when it is exactly `true`, strips control characters from the name and cuts it to 16, and clamps each score to a whole number from 0 to 9999.
+  - `js/score.js`: `compareChallenge()`, a pure function returning won / tie / lost for each stage and the total. A tie does not beat the featured player.
+  - `js/operator.js`: the "Pro challenge" section (switch, name, three scores), filled from and saved through `cleanSettings`.
+  - `js/game.js`: the title line, the total and per-stage "You vs" rows on results labelled WON, LOST or LOST (TIE), drawn in `P.good` / `P.bad` so colour-blind mode applies; the screen-reader announcement includes the outcome. Rows only move when the mode is on.
+  - `test/settings.test.js`, `test/logic.test.js`: 3 new tests (validation, stored values revalidated on load, the comparison), and the backup round-trip now carries the new fields.
+  - `README.md`: one line under Operator settings.
+- **What I checked:** read the whole diff against `.junie/guidelines.md` (no frameworks, no dialogs, validation through `cleanSettings`, text plus colour, British spelling). Played it in Edge with the bot in two set-ups:
+  - featured scores below the bot's: all WON ([title](evidence/junie-1-title.png), [results](evidence/junie-1-results-won.png), [operator panel](evidence/junie-1-operator.png));
+  - a mix, in colour-blind mode: LOST, WON, LOST and LOST overall, in orange and white ([results](evidence/junie-1-results-lost-colourblind.png)).
+  No console errors in either.
+- **What I changed or rejected:** nothing rejected. I removed a trailing blank line Junie left at the end of `test/settings.test.js`, which Junie itself suggested as the next step. The "You vs" rows sit close to the next stage heading; readable at booth distance, left as is.
+- **Tests:** `npm test`: 33 pass, 0 fail (30 before).
+- **Commit:** (this commit)
 
 <!-- Copy this block for each Junie task.
 #### (date): (task in a few words)

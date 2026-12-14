@@ -30,6 +30,22 @@ test('settings are validated: bad values fall back or clamp, never break', () =>
   assert.equal(loadSettings(st).difficulty, 'pro');
 });
 
+test('Pro challenge settings clean names and keep scores as bounded integers', () => {
+  const s = cleanSettings({ proChallenge: true, proName: '  Ace\u0007 Player Extra  ', proPeekScore: -1, proTrackScore: '10000', proLastHitScore: '2.6' });
+  assert.equal(s.proChallenge, true);
+  assert.equal(s.proName, 'Ace Player Extra');
+  assert.equal(s.proPeekScore, 0);
+  assert.equal(s.proTrackScore, 9999);
+  assert.equal(s.proLastHitScore, 3);
+
+  const invalid = cleanSettings({ proChallenge: 'true', proName: 'x'.repeat(24), proPeekScore: true, proTrackScore: 'bad', proLastHitScore: null });
+  assert.equal(invalid.proChallenge, false);
+  assert.equal(invalid.proName.length, 16);
+  assert.equal(invalid.proPeekScore, 0);
+  assert.equal(invalid.proTrackScore, 0);
+  assert.equal(invalid.proLastHitScore, 0);
+});
+
 test('standard difficulty keeps the original board, others get their own', () => {
   assert.equal(boardKey('standard'), 'skyg:v1');
   assert.equal(boardKey('pro'), 'skyg:v1:pro');
@@ -64,7 +80,7 @@ test('CSV export quotes awkward cells and has one row per score', () => {
 
 test('backup round-trips every board and rejects foreign or damaged files', () => {
   const st = memStorage();
-  saveSettings(st, { eventName: 'Fan Fest', difficulty: 'casual' });
+  saveSettings(st, { eventName: 'Fan Fest', difficulty: 'casual', proChallenge: true, proName: 'Ace', proPeekScore: 1200, proTrackScore: 2300, proLastHitScore: 3400 });
   createStore(st, { key: boardKey('standard') }).add({ name: 'ACE', score: 9000 });
   createStore(st, { key: boardKey('casual') }).add({ name: 'KID', score: 4000 });
   const text = JSON.stringify(makeBackup(st));
@@ -76,6 +92,8 @@ test('backup round-trips every board and rejects foreign or damaged files', () =
   assert.equal(createStore(fresh, { key: boardKey('casual') }).allTime()[0].name, 'KID');
   assert.equal(createStore(fresh, { key: boardKey('pro') }).allTime().length, 0, 'restore replaces boards');
   assert.equal(loadSettings(fresh).eventName, 'Fan Fest');
+  assert.equal(loadSettings(fresh).proChallenge, true);
+  assert.deepEqual([loadSettings(fresh).proPeekScore, loadSettings(fresh).proTrackScore, loadSettings(fresh).proLastHitScore], [1200, 2300, 3400]);
 
   assert.throws(() => readBackup('nope'), /not valid JSON/);
   assert.throws(() => readBackup('{"app":"other"}'), /not a Sky Gauntlet backup/);
@@ -91,4 +109,13 @@ test('gamepad stick has a dead zone and caps its speed', () => {
   assert.ok(Math.abs(full.dx - 1500) < 1e-9 && full.dy === 0);
   const half = stickVelocity(0.6, 0, 1000);
   assert.ok(half.dx > 0 && half.dx < 750, 'squared curve gives fine aim at small tilts');
+});
+
+test('stored Pro challenge settings are revalidated when loaded', () => {
+  const st = memStorage();
+  st.setItem(SETTINGS_KEY, JSON.stringify({ proChallenge: 'yes', proName: 'x'.repeat(20), proPeekScore: -1, proTrackScore: 10000, proLastHitScore: 'bad' }));
+  const settings = loadSettings(st);
+  assert.equal(settings.proChallenge, false);
+  assert.equal(settings.proName.length, 16);
+  assert.deepEqual([settings.proPeekScore, settings.proTrackScore, settings.proLastHitScore], [0, 9999, 0]);
 });
