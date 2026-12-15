@@ -81,6 +81,20 @@ Not covered: `game.js`, `operator.js`, `board.js`, `audio.js` and `cardpage.js` 
 
 The game drew every frame the display could show, even with the CPU slowed 4x. The few long frames all fell on the first time a screen appeared (boot, first countdown, first results, first save), as the browser compiled code and loaded fonts and audio for it. Six more rounds at 4x game speed had no frame over 20 ms, so it needs no fix: attract mode warms everything up before the first player arrives. (A first attempt measured a flat 25 ms and exactly 1 s frames at 4x; that turned out to be Windows throttling a browser window it thought was covered, so those runs use flags that turn it off.)
 
+**Balance check: a bot simulation, not player data (15 December 2026).** `media/balance.mjs` plays 200 seeded runs at each of seven bot skill levels on every difficulty (4,200 runs, about 18 seconds) and counts which tier each run lands in. The bot's skill sets its reaction time: at 0.4 it reacts in 0.5 to 1.1 s, at 1.0 in 0.19 to 0.43 s. Standard difficulty:
+
+| Bot skill | Median score | Rookie | Contender | Pro | Elite | Legend |
+|---|---|---|---|---|---|---|
+| 0.40 | 6,179 | 0% | 100% | 0% | 0% | 0% |
+| 0.55 | 7,820 | 0% | 68% | 32% | 0% | 0% |
+| 0.70 | 9,343 | 0% | 0% | 99% | 2% | 0% |
+| 0.85 | 10,739 | 0% | 0% | 36% | 65% | 0% |
+| 1.00 | 11,827 | 0% | 0% | 1% | 94% | 6% |
+| 1.15 | 12,837 | 0% | 0% | 0% | 28% | 72% |
+| 1.30 | 13,632 | 0% | 0% | 0% | 0% | 100% |
+
+Scores rise steadily with skill and each tier takes about one skill step, so no tier is out of reach or handed to everyone. Casual lifts every median by about 1,100 points and Pro lowers it by about 1,100 to 1,400, roughly one tier each way, as intended. On Standard, Rookie only catches runs where the player barely engages (a run with no input scores 36). I left the thresholds alone: the bot aims perfectly, so people will score below a bot with the same reaction time, and tuning to it would be guessing. Real players are the next step for that.
+
 ### 5. Junie
 
 Setup:

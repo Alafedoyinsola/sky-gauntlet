@@ -62,7 +62,7 @@ npm run coverage   # tests plus a line/branch/function coverage table
 npm run profile    # CPU profile of the 500-run soak, saved in profiles/ (open it in Edge or Chrome DevTools > Performance)
 ```
 
-Both also exist as shared WebStorm run configurations. `media/perf.mjs` measures the real frame rate in a browser window, at normal speed and with the CPU slowed 4x.
+Both also exist as shared WebStorm run configurations. `media/perf.mjs` measures the real frame rate in a browser window, at normal speed and with the CPU slowed 4x. `node media/balance.mjs` plays 4,200 seeded bot runs across skill levels and difficulties and prints the tier spread (a simulation, not player data).
 
 ## How it's built
 
