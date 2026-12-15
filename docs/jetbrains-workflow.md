@@ -93,7 +93,7 @@ The game drew every frame the display could show, even with the CPU slowed 4x. T
 | 1.15 | 12,837 | 0% | 0% | 0% | 28% | 72% |
 | 1.30 | 13,632 | 0% | 0% | 0% | 0% | 100% |
 
-Scores rise steadily with skill and each tier takes about one skill step, so no tier is out of reach or handed to everyone. Casual lifts every median by about 1,100 points and Pro lowers it by about 1,100 to 1,400, roughly one tier each way, as intended. On Standard, Rookie only catches runs where the player barely engages (a run with no input scores 36). I left the thresholds alone: the bot aims perfectly, so people will score below a bot with the same reaction time, and tuning to it would be guessing. Real players are the next step for that.
+Scores rise steadily with skill and each tier takes about one skill step, so no tier is out of reach or handed to everyone. Casual lifts every median by about 1,100 points and Pro lowers it by about 1,100 to 1,400, roughly one tier each way, as intended. The bot aims perfectly, so people score well below a bot with the same reaction time. A small real test bore that out: four first-time players on the same day scored 4,115, 3,253, 3,248 and 371, all Rookie, against 6,179 for the slowest bot. I kept the thresholds on purpose: Legend should be a real achievement at a pro-esports booth, and four runs are too few to re-tune on.
 
 ### 5. Junie
 
