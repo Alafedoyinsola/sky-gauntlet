@@ -18,6 +18,7 @@ Read `README.md` first for what the game does.
 | `js/game.js` | Screens and state machine (attract → countdown → play → results → saved), input, drawing of screens |
 | `js/stages.js` | The three stages: pure logic (`update`, `click`, `stats`) plus `draw(g)` |
 | `js/score.js` | Scoring rules, tiers, skill profile: pure functions |
+| `js/results-layout.js` | Where the results screen puts each line (pure, tested; Pro challenge has its own spacing) |
 | `js/settings.js` | Operator settings, validated by `cleanSettings`; difficulty presets; CSV and backups |
 | `js/store.js` | Offline leaderboard in localStorage |
 | `js/operator.js` | Staff-only operator panel (Ctrl+Shift+O), built as DOM over the canvas |

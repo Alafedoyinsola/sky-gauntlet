@@ -12,6 +12,7 @@ import { createGamepads, PAD } from './gamepad.js';
 import { P, motion, applyA11y, wantsReducedMotion } from './a11y.js';
 import { createBot } from './bot.js';
 import { unlockAudio, sfx, setMuted, isMuted } from './audio.js';
+import { resultsLayout } from './results-layout.js';
 
 const params = new URLSearchParams(location.search);
 const SOAK = params.has('soak');
@@ -274,9 +275,9 @@ function update(dt) {
 }
 
 // ---------------- drawing ----------------
-function text(str, x, y, { size = 28, weight = 600, color = C.text, align = 'left', font = FONT, base = 'alphabetic' } = {}) {
+function text(str, x, y, { size = 28, weight = 600, color = C.text, align = 'left', font = FONT, base = 'alphabetic', maxWidth } = {}) {
   g.font = `${weight} ${size}px ${font}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = base;
-  g.fillText(str, x, y);
+  if (maxWidth == null) g.fillText(str, x, y); else g.fillText(str, x, y, maxWidth);
 }
 function button(id, x, y, w, h, label, on, { primary = false, size = 26 } = {}) {
   const hover = input.x >= x && input.x <= x + w && input.y >= y && input.y <= y + h;
@@ -436,22 +437,23 @@ function leaderboardPanel(x, y, w, list, title, highlightId) {
 
 function drawResults() {
   const { sum, results, challenge } = state;
-  text('RUN COMPLETE', 120, 130, { size: 34, weight: 800, color: C.sky });
+  const layout = resultsLayout(!!challenge);
+  text('RUN COMPLETE', layout.leftX, layout.headingY, { size: 34, weight: 800, color: C.sky });
   const k = clamp(state.t / 1200, 0, 1), ease = 1 - Math.pow(1 - k, 3);
-  text(String(Math.round(sum.total * ease)), 120, 250, { size: 120, weight: 900, color: C.text, font: MONO });
+  text(String(Math.round(sum.total * ease)), layout.leftX, layout.scoreY, { size: 120, weight: 900, color: C.text, font: MONO });
   if (k >= 1) {
     const tier = tierFor(sum.total);
     if (!state.tierShown) { state.tierShown = true; sfx.perfect(); }
     const tw = 40 + tier.name.length * 26;
-    roundRect(g, 540, 160, tw, 56, 28); g.fillStyle = tier.color; g.fill();
-    text(tier.name, 540 + tw / 2, 189, { size: 30, weight: 900, color: '#061223', align: 'center', base: 'middle' });
+    roundRect(g, layout.badgeX, 160, tw, 56, 28); g.fillStyle = tier.color; g.fill();
+    text(tier.name, layout.badgeX + tw / 2, 189, { size: 30, weight: 900, color: '#061223', align: 'center', base: 'middle' });
   }
-  text(`Today you'd place #${state.rankIfSaved}`, 120, 300, { size: 28, weight: 600, color: C.gold });
-  if (state.profile.every((p) => p == null)) text('Skill comparison starts once 3 people have played today', 120, 336, { size: 20, color: C.dim });
+  text(`Today you'd place #${state.rankIfSaved}`, layout.leftX, layout.rankY, { size: 28, weight: 600, color: C.gold });
+  if (state.profile.every((p) => p == null)) text('Skill comparison starts once 3 people have played today', layout.leftX, layout.fieldNoteY, { size: 20, color: C.dim });
   if (challenge) {
     const outcome = challenge.outcomes[3];
     const label = outcome === 'won' ? 'WON' : outcome === 'tie' ? 'LOST (TIE)' : 'LOST';
-    text(`You vs ${challenge.name}: ${sum.total} vs ${challenge.total} · ${label}`, 120, 360, { size: 20, weight: 800, color: outcome === 'won' ? P.good : P.bad });
+    text(`You vs ${challenge.name}: ${sum.total} vs ${challenge.total} · ${label}`, layout.leftX, layout.totalChallengeY, { size: 20, weight: 800, color: outcome === 'won' ? P.good : P.bad, maxWidth: layout.columnWidth });
   }
   const rows = [
     ['PEEK', results[0].score, results[0].avgReaction ? `avg reaction ${results[0].avgReaction} ms · ${results[0].hits} hits` : 'no hits'],
@@ -460,18 +462,18 @@ function drawResults() {
   ];
   const max = Math.max(1, ...rows.map((r) => r[1]));
   rows.forEach(([name, score, detail], i) => {
-    const y = (challenge ? 410 : 380) + i * 130;
-    text(name, 120, y, { size: 26, weight: 800, color: C.dim });
-    text(String(Math.round(score)), 760, y, { size: 30, weight: 800, color: C.text, align: 'right', font: MONO });
+    const y = layout.rowStartY + i * layout.rowStep;
+    text(name, layout.leftX, y, { size: 26, weight: 800, color: C.dim });
+    text(String(Math.round(score)), layout.columnRight, y, { size: 30, weight: 800, color: C.text, align: 'right', font: MONO });
     g.fillStyle = C.panel; g.fillRect(120, y + 16, 640, 14);
     g.fillStyle = C.sky; g.fillRect(120, y + 16, 640 * (score / max) * clamp((state.t - 300 * i) / 700, 0, 1), 14);
-    text(detail, 120, y + 64, { size: 22, color: C.dim });
+    text(detail, layout.leftX, y + layout.detailOffset, { size: 22, color: C.dim });
     const p = state.profile[i];
-    if (p != null) text(`Better than ${p}% today`, 760, y + 64, { size: 22, weight: 800, color: p >= 75 ? C.gold : p >= 40 ? C.mint : C.dim, align: 'right' });
+    if (p != null) text(`Better than ${p}% today`, layout.columnRight, y + layout.detailOffset, { size: 22, weight: 800, color: p >= 75 ? C.gold : p >= 40 ? C.mint : C.dim, align: 'right' });
     if (challenge) {
       const outcome = challenge.outcomes[i];
       const label = outcome === 'won' ? 'WON' : outcome === 'tie' ? 'LOST (TIE)' : 'LOST';
-      text(`You vs ${challenge.name}: ${sum.parts[i]} vs ${challenge.parts[i]} · ${label}`, 120, y + 96, { size: 18, weight: 800, color: outcome === 'won' ? P.good : P.bad });
+      text(`You vs ${challenge.name}: ${sum.parts[i]} vs ${challenge.parts[i]} · ${label}`, layout.leftX, y + layout.challengeOffset, { size: 18, weight: 800, color: outcome === 'won' ? P.good : P.bad, maxWidth: layout.columnWidth });
     }
   });
 

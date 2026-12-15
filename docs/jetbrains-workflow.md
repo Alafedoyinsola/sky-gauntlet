@@ -111,9 +111,42 @@ Tasks, one entry each, kept as the work happens. Screenshots go in `docs/evidenc
   - featured scores below the bot's: all WON ([title](evidence/junie-1-title.png), [results](evidence/junie-1-results-won.png), [operator panel](evidence/junie-1-operator.png));
   - a mix, in colour-blind mode: LOST, WON, LOST and LOST overall, in orange and white ([results](evidence/junie-1-results-lost-colourblind.png)).
   No console errors in either.
-- **What I changed or rejected:** nothing rejected. I removed a trailing blank line Junie left at the end of `test/settings.test.js`, which Junie itself suggested as the next step. The "You vs" rows sit close to the next stage heading; readable at booth distance, left as is.
+- **What I changed or rejected:** nothing rejected. I removed a trailing blank line Junie left at the end of `test/settings.test.js`, which Junie itself suggested as the next step. The "You vs" rows sat close to the next stage heading; fixed in the next task.
 - **Tests:** `npm test`: 33 pass, 0 fail (30 before).
 - **Commit:** `76caaae`
+
+#### 15 December 2026: Pro challenge results spacing
+
+The follow-up to the first task: its "You vs" rows sat almost on top of the next stage heading.
+
+- **Asked:**
+  > Task: fix the crowded results screen when Pro challenge mode is on.
+  >
+  > Problem (see docs/evidence/junie-1-results-lost-colourblind.png): in drawResults() in js/game.js, when Pro challenge is on,
+  > - each stage's "You vs &lt;name&gt;: ... · WON/LOST" line (drawn at y + 96) sits almost directly on top of the next stage's name (rows are 130 px apart), and
+  > - the total "You vs &lt;name&gt;" line at y=360 is squeezed just under the "Skill comparison starts once 3 people have played today" note at y=336.
+  >
+  > What I want:
+  > 1. With Pro challenge on, leave clear space between every line of text in the left column: at least 14 px between the bottom of one line and the top of the next, using the font sizes already in the code.
+  > 2. Keep everything in the left column (x 120 to 760) and above y = 830, so nothing collides with the tag panel or the bottom of the 1600x900 canvas.
+  > 3. With Pro challenge off, the results screen must look exactly as it does today (same y positions).
+  > 4. Don't change font sizes, colours, wording or any other screen.
+  > 5. If it is practical, add a small test in test/ that fails if the Pro challenge rows overlap (for example by checking the y positions the layout uses). If that would need a big refactor, skip it and say why.
+  > 6. Run npm test and make sure every test passes. Follow .junie/guidelines.md.
+  >
+  > When you finish, list the new y positions you chose and why.
+- **Junie's session:** [junie-2-session.jpg](evidence/junie-2-session.jpg), with its summary and the three changed files.
+- **What it changed** (3 files):
+  - `js/results-layout.js` (new): `resultsLayout(challenge)`, a pure function returning every y position the results screen uses. With the mode off it returns the old numbers exactly; with it on, the heading and big score move up, rows are 150 px apart (was 130) and start at 430, so the last line ends by y = 828.
+  - `js/game.js`: `drawResults()` reads its positions from the layout. The "You vs" lines get a `maxWidth` of the column, so even a 16-character name can never spill into the tag panel; the tier badge moves 20 px left to stay clear of the score.
+  - `test/results-layout.test.js` (new): 2 tests. One checks that every pair of neighbouring lines in Pro mode is at least 14 px apart, with and without the skill note, and that everything stays above y = 830; the other pins the non-Pro positions so the normal screen can't drift.
+- **What I checked:** read the diff against `.junie/guidelines.md`: logic pulled into a pure, tested function, no colours or wording changed, `P` still used for WON / LOST. Played it in Edge:
+  - the same set-up as the "before" shot, colour-blind mode, bot run: [before](evidence/junie-1-results-lost-colourblind.png), [after](evidence/junie-2-after-colourblind.png);
+  - a real run nobody played, left to settle so the tier badge shows, with the longest allowed name ("Sixteen Char Pro"): [after](evidence/junie-2-after-long-name.png).
+  No console errors.
+- **What I changed or rejected:** nothing rejected. I added the one-line header comment every other module has to `js/results-layout.js`, and final newlines to both new files.
+- **Tests:** `npm test`: 35 pass, 0 fail (33 before).
+- **Commit:** (this commit)
 
 <!-- Copy this block for each Junie task.
 #### (date): (task in a few words)
