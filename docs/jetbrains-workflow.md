@@ -146,7 +146,7 @@ The follow-up to the first task: its "You vs" rows sat almost on top of the next
   No console errors.
 - **What I changed or rejected:** nothing rejected. I added the one-line header comment every other module has to `js/results-layout.js`, and final newlines to both new files.
 - **Tests:** `npm test`: 35 pass, 0 fail (33 before).
-- **Commit:** (this commit)
+- **Commit:** `2e462ab`
 
 <!-- Copy this block for each Junie task.
 #### (date): (task in a few words)
